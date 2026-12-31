@@ -5,6 +5,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useSyncExternalStore } = React;
     const copy = {
       zh: {
+        tree:'协作树',assignedTo:'当前负责人',treeHint:'按任务归属分组，不代表智能体调用关系。',
         batch:'批次',split:'从此任务开始新批次',merge:'移除此分界',allRuns:'全部批次',temporary:'按任务顺序分批，关闭工作台后清除分界',monitor:'异常监控',report:'执行报告',failureState:'执行失败',outside:'其他批次',
         unfinished:'未完成',source:'当前会话 · 共享任务',seen:'最近读取',snapshot:'连接状态未知 · 仅显示会话快照',matches:'当前显示',live:'已连接',
         trace:'追踪阻塞',roots:'阻塞源头',branches:'未完成的前置 → 后续任务',loop:'循环',lost:'缺失或已删除',
@@ -36,6 +37,7 @@ window.__ModuleLoader__.load({
         continuable:'可继续', external:'外部', 'one-shot':'单次', noMembers:'暂无直属成员'
       },
       en: {
+        tree:'Team tree',assignedTo:'Filtered owner',treeHint:'Grouped by task owner, not by agent invocation.',
         batch:'Batch',split:'Start batch at task',merge:'Remove boundary',allRuns:'All batches',temporary:'Boundaries follow task order and clear on close',monitor:'Alerts',report:'Report',failureState:'Failed',outside:'Other batch',
         unfinished:'Unfinished',source:'This session · Shared tasks',seen:'Last read',snapshot:'Connection unknown · Session snapshot only',matches:'Showing',live:'Connected',
         trace:'Trace blockers',roots:'Root blockers',branches:'Incomplete prerequisite → dependent',loop:'Cycle',lost:'Missing or deleted',
@@ -315,7 +317,84 @@ window.__ModuleLoader__.load({
         active && h('article',null,row(h('strong',null,active.task.subject),h('span',{style:{color:tone(active.task)}},t(taskState(active.task))),active.task.ownerName||active.task.ownerId||t('noOwner'),button(t('close'),()=>select(null))),links('parents'),links('children'),h('p',null,active.task.description),
           h(Trace,{key:active.task.id,task:active.task,index,t})));
     }
-    function Board({team,catalog,t,view,filters,setFilters,fullIndex}) {
+    function treeGroups(tasks) {
+      const groups = new Map();
+      for (const task of tasks) {
+        const key = task.ownerId ? `id:${task.ownerId}` : task.ownerName ? `name:${task.ownerName}` : 'unassigned';
+        if (!groups.has(key)) groups.set(key,{key,name:task.ownerName || task.ownerId || '',tasks:[],done:0});
+        const group = groups.get(key);
+        if (task.ownerName) group.name = task.ownerName;
+        group.tasks.push(task);
+        if (task.status === 'completed') group.done++;
+      }
+      return [...groups.values()];
+    }
+    function TreeView({tasks,index,t,locate,batch,local}) {
+      if (!tasks.length) return h('p',null,t('none'));
+      const groups = treeGroups(tasks);
+      const alerts = new Map();
+      for (const issue of monitorIssues(tasks,index,new Map(),0)) {
+        if (!alerts.has(issue.task.id)) alerts.set(issue.task.id,[]);
+        alerts.get(issue.task.id).push(monitorLabel(issue,t));
+      }
+      for (const task of tasks) {
+        if (task.writeScopeWarnings?.length) alerts.set(task.id,[...(alerts.get(task.id)||[]),t('warning')]);
+      }
+      const styles = `
+        .ao-tree{--rail:var(--dsw-alias-border-l2);--danger:var(--dsw-alias-state-error-primary);margin-block:14px}
+        .ao-tree details{min-width:0;margin-block:6px}
+        .ao-tree details details{position:relative;margin-inline-start:clamp(12px,2vw,24px)}
+        .ao-tree details details:before{content:'';position:absolute;inset-inline-start:-10px;top:-6px;height:24px;width:9px;border-inline-start:1px solid var(--rail);border-bottom:1px solid var(--rail);border-end-start-radius:6px;pointer-events:none}
+        .ao-tree details details:not(:last-child):after{content:'';position:absolute;inset-inline-start:-10px;top:18px;bottom:0;border-inline-start:1px solid var(--rail);pointer-events:none}
+        .ao-board .ao-tree summary{padding:8px 10px;border-radius:9px;background:var(--dsw-alias-bg-layer-1)}
+        .ao-board .ao-tree>details>summary,.ao-board .ao-tree summary:hover{background:var(--tint)}
+        .ao-tree summary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary)}
+        .ao-tree summary>*{margin-inline-end:9px}
+        .ao-tree .ao-tree-alert{color:var(--danger);font-weight:600}
+        .ao-tree .ao-tree-issue>summary{box-shadow:inset 3px 0 var(--danger)}
+        .ao-tree .ao-tree-body{padding:6px 12px;border-inline-start:1px dashed var(--rail);margin-inline-start:14px}
+        .ao-tree .ao-tree-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;background:var(--dsw-alias-state-idle-primary)}
+        .ao-tree [data-state=completed]{background:var(--dsw-alias-state-success-primary)}
+        .ao-tree [data-state=blocked]{background:var(--dsw-alias-state-warn-primary)}
+        .ao-tree [data-state=failureState]{background:var(--danger)}
+        .ao-tree [data-state=ready],.ao-tree [data-state=in_progress]{background:var(--dsw-alias-brand-primary)}
+        @keyframes ao-tree-beat{50%{opacity:.45;box-shadow:0 0 0 4px var(--tint)}}
+        @media(prefers-reduced-motion:no-preference){.ao-tree [data-state=in_progress]{animation:ao-tree-beat 1.8s ease-in-out infinite}}
+      `;
+      function stats(items,done) {
+        const active = items.filter(task=>task.status==='in_progress').length;
+        const count = items.filter(task=>alerts.has(task.id)).length;
+        return h(React.Fragment,null,
+          h('small',null,`${t('completed')} ${done}/${items.length} · ${t('in_progress')} ${active}`),
+          count>0 && h('span',{className:'ao-tree-alert'},`⚠ ${t('title')==='Agent Orbit'?'Tasks at risk (excludes wait timers)':'有风险的任务（不含等待计时）'} ${count}`));
+      }
+      function prerequisite(id) {
+        const dep = index.get(id);
+        if (!dep || dep.status==='deleted') return h('span',{key:id,className:'ao-tree-alert'},`${id} · ${t('lost')}`);
+        if (!local.has(id)) return h('small',{key:id},`${id} · ${t('outside')} · ${t(taskState(dep))}`);
+        return button(`${id} · ${dep.subject} · ${t(taskState(dep))}`,()=>locate(id),{key:id});
+      }
+      function leaf(task) {
+        const state = taskState(task), issues = alerts.get(task.id);
+        return h('details',{key:task.id,className:issues?'ao-tree-issue':undefined},
+          h('summary',null,
+            h('span',null,h('i',{'aria-hidden':true,className:'ao-tree-dot','data-state':state}),t(state)),
+            h('small',null,task.id),h('strong',null,task.subject),
+            issues && h('span',{className:'ao-tree-alert'},'⚠ ',issues.join(' · '))),
+          h('div',{className:'ao-tree-body'},
+            row(button(`${t('list')} → ${task.id}`,()=>locate(task.id)),h('small',null,t('owner'),': ',task.ownerName || task.ownerId || t('noOwner'))),
+            task.blockedBy.length>0 && row(t('depends'),[...new Set(task.blockedBy)].map(prerequisite)),
+            task.description && h('p',null,task.description)));
+      }
+      return h('section',{className:'ao-tree'},h('style',null,styles),
+        h('details',{open:true,key:batch},
+          h('summary',null,h('strong',null,batch || t('allRuns')),tasks.length!==local.size && h('small',null,t('matches')),stats(tasks,groups.reduce((n,g)=>n+g.done,0))),
+          groups.map(group=>h('details',{key:group.key,open:true},
+            h('summary',null,h('strong',{title:group.tasks[0].ownerId},group.name || t('noOwner')),stats(group.tasks,group.done)),
+            group.tasks.map(leaf)))));
+    }
+
+    function Board({team,catalog,t,view,filters,setFilters,fullIndex,batch,locate}) {
       const {query,filter,owner,focus}=filters;
       const reset = () => setFilters(filtersFor());
       const {members,bad,tasks,index:local,complete,shown,totals} = summarize(team,catalog,filters);
@@ -335,8 +414,8 @@ window.__ModuleLoader__.load({
         cards.get(key).assigned.push(task);
       }
       return h(React.Fragment,null,
-        !members ? h('p',null,t('missing')) : !members.length && h('p',null,t('noMembers')),
-        cards.size>0 && h(React.Fragment,null,
+        view==='tree'?h('small',null,t('treeHint')):!members ? h('p',null,t('missing')) : !members.length && h('p',null,t('noMembers')),
+        view!=='tree' && cards.size>0 && h(React.Fragment,null,
           row(h('strong',null,english?'Members & task owners':'成员与任务负责人',' · ',cards.size),h('small',null,t('inferred'))),
           h('div',{className:'ao-cards'},...[...cards].map(([key,{member:m,assigned}])=>{
             const id=m?.id||assigned[0]?.ownerId;
@@ -361,12 +440,14 @@ window.__ModuleLoader__.load({
               h('select',{'aria-label':t('all'),value:filter,onChange:e=>setFilters({...filters,filter:e.target.value})},
                 ...['all','unfinished','ready','blocked','waiting','in_progress','completed','failureState','unknown'].map(k=>h('option',{key:k,value:k},t(k)))),
               button(t('reset'),reset),h('small',{'aria-live':'polite'},`${t('matches')} ${shown.length} / ${tasks.length}`)),
+            owner && row(h('small',null,t('assignedTo'),': ',members?.find(m=>m.id===owner)?.name||owner),button('×',()=>setFilters({...filters,owner:null}),{'aria-label':t('reset')})),
             cycle && h('p',{role:'alert'},t('cycle')),
             external.length>0 && h('small',null,t('outside'),': ',external.join(', ')),
             absent.size>0 && h('p',{role:'alert'},t('absent'),': ',[...absent].join(', ')),
             hidden.size>0 && row(h('small',null,t('hidden'),': ',[...hidden].join(', ')),button(t('reset'),reset)),
             focus && h('div',{ref:target,className:'ao-row'},h('strong',null,focus,' · ',local.get(focus)?.subject||t('unknown')),button(t('reset'),reset)),
             !shown.length && h('p',null,t('none')),
+            view==='tree' && shown.length>0 ? h(TreeView,{key:batch,tasks:shown,index,local,t,locate,batch}) :
             view==='map' && shown.length>0 ? h(MapView,{key:focus||'',focus,tasks:shown,index,t}) : shown.map(r => h('article',{key:r.id},
               row(h('small',null,r.id),h('strong',null,r.subject),h('span',null,t(taskState(r)))),
               h('small',null,t('owner'),': ',r.ownerName || r.ownerId || t('noOwner')),
@@ -491,7 +572,7 @@ window.__ModuleLoader__.load({
       return {starts,ids};
     }
     function Workspace({team,catalog,state,connection,t,generation}) {
-      const [view,switchView]=useState('map');
+      const [view,switchView]=useState('tree');
       const [filters,setFilters]=useState(filtersFor);
       const [kind,setKind]=useState('research');
       const [goal,setGoal]=useState('');
@@ -510,6 +591,7 @@ window.__ModuleLoader__.load({
       const scoped=React.useMemo(()=>source.tasks.filter(r=>ids.has(r.id)),[source,ids]);
       const batch=selected?`${t('batch')} ${starts.indexOf(selected)+1} · ${selected}`:t('allRuns');
       function changeBatch(id){choose(id);setFilters(filtersFor());}
+      function locate(id){setFilters({...filtersFor(),focus:id});switchView('list');}
       const controls=!bad && order.length>0 && row(h('strong',null,t('batch')),
         h('select',{'aria-label':t('batch'),value:selected,onChange:e=>changeBatch(e.target.value)},h('option',{value:''},t('allRuns')),
           ...starts.map((id,i)=>h('option',{key:id,value:id},`${i+1} · ${id} · ${source.index.get(id)?.subject||'—'}`))),
@@ -535,13 +617,13 @@ window.__ModuleLoader__.load({
       return h(React.Fragment,null,
         row(h('strong',null,t('source')),!state && h('small',null,t(connection?'live':'snapshot')),
           !bad && reading?.generation===generation && h('small',null,t('seen'),': ',new Date(reading.time).toLocaleTimeString())),
-        h('nav',null,...['map','list','monitor','report','timeline','templates'].map(k=>button(t(k),()=>switchView(k),{key:k,'aria-pressed':view===k}))),
+        h('nav',null,...['tree','map','list','monitor','report','timeline','templates'].map(k=>button(t(k),()=>switchView(k),{key:k,'aria-pressed':view===k}))),
         view!=='templates' && controls,
         state && row(h('span',{role:'status'},t(state)),state==='offline' && connection?.reconnect && button(t('retry'),()=>connection.reconnect())),
-        !bad && reading?.generation===generation && h(Monitor,{tasks:scoped,index:source.index,t,report:view==='report',hidden:!['monitor','report'].includes(view),batch,online:!!connection,locate:id=>{setFilters({...filtersFor(),focus:id});switchView('list');}}),
+        !bad && reading?.generation===generation && h(Monitor,{tasks:scoped,index:source.index,t,report:view==='report',hidden:!['monitor','report'].includes(view),batch,online:!!connection,locate}),
         view==='templates'?h(Template,{t,kind,setKind,goal,setGoal}):state?null:view==='timeline'?history:
           ['monitor','report'].includes(view)?bad&&h('p',null,t(team?'failed':'unavailable')):
-          h(Board,{team:bad?team:{...team,tasks:scoped},fullIndex:source.index,catalog,t,view,filters,setFilters}));
+          h(Board,{team:bad?team:{...team,tasks:scoped},fullIndex:source.index,catalog,t,view,filters,setFilters,batch,locate}));
     }
     const snapshotOnly={subscribe:()=>()=>{},getSnapshot:()=>true};
     function LiveWorkspace({useSession,useProjection,sessionId,connection,t}) {

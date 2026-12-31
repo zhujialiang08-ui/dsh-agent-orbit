@@ -1,6 +1,10 @@
 # Agent Orbit · 智能体协作中心
 
-DeepSeek Harness 多智能体可视化协作增强插件 · v0.4.0-beta · MIT
+DeepSeek Harness 多智能体可视化协作增强插件 · v0.5.0-beta · MIT
+
+### 0.5.0-beta 新功能
+
+工作台默认打开**协作树**。按「批次 → 负责人 → 任务」逐级展开，选择任务查看详情。树展示任务归属，不代表代理之间的实际调用层级。切换到「依赖拓扑」可查看任务的前置和后续关系。
 
 ### 0.4.0-beta 新功能
 
@@ -32,6 +36,10 @@ DeepSeek Harness 多智能体可视化协作增强插件 · v0.4.0-beta · MIT
 只读当前会话的原生 `agentTeam` 和 `subagentCatalog` 投影。不读取项目文件，无外部服务、远程脚本、跟踪或自建存储。仅在手动复制时将模板或报告写入剪贴板。分享前请核对任务信息。停用本插件不删除会话记录。
 
 ## English
+
+### What's new in 0.5.0-beta
+
+The workspace now opens in **Team tree** by default. Expand a batch and an owner, then select a task for details. The tree shows task ownership, not which agent called another. Switch to **Dependency map** to see prerequisites and dependents.
 
 ### What's new in 0.4.0-beta
 

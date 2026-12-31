@@ -12,7 +12,7 @@ const team = {enabled:true,tasks:[
 const catalog = [{id:'s1',name:'Mira',mode:'continuable'},{id:'s2',name:'Kai',mode:'external'}];
 // Expose the actual pure functions in a private VM, without rendering or touching DSH.
 let mod,dict,registration;
-const source = read('client.js').replace('const button =','inspect({partition,monitorWait,monitorIssues,monitorReport,summarize,lifecycle,taskState,graph,diagnose,observe,requestText,copyRequest,receiptFor,memberCounts,filtersFor,changeLabel,blockers}); const button =');
+const source = read('client.js').replace('const button =','inspect({treeGroups,partition,monitorWait,monitorIssues,monitorReport,summarize,lifecycle,taskState,graph,diagnose,observe,requestText,copyRequest,receiptFor,memberCounts,filtersFor,changeLabel,blockers}); const button =');
 let api;
 runInNewContext(source,{window:{__ModuleLoader__:{load:x=>mod=x}},inspect:x=>api=x});
 mod.factory(id=>{assert.equal(id,'react');return {};}).apply({
@@ -184,6 +184,25 @@ test('stale copy feedback never matches a changed preview or a new request',()=>
   assert.equal(api.receiptFor(null,'A',0),'');
 });
 const make=(id,blockedBy=[],status='pending')=>({id,subject:`Task ${id}`,blockedBy,ready:!blockedBy.length,status});
+test('tree groups by owner identity, not display name; unassigned remains visible',()=>{
+  const input=[{...team.tasks[0],ownerName:'Kai'},{...team.tasks[1],ownerName:'Kai'},team.tasks[2],{...make('d'),ownerId:'s1'}];
+  const groups=api.treeGroups(input);
+  assert.equal(groups.length,3);
+  assert.equal(new Set(groups.map(g=>g.key)).size,3);
+  const pair=groups.find(g=>g.tasks.length===2);
+  assert.deepEqual(Array.from(pair.tasks,r=>r.id).sort(),['a','d']);
+  assert.equal(pair.done,1);
+  assert.equal(groups.find(g=>!g.name).tasks[0].id,'c');
+});
+test('tree recomputes after reassignment and honors batch and status filters',()=>{
+  const input=team.tasks.map(r=>({...r,ownerId:'s1'}));
+  const groups=api.treeGroups(input);
+  assert.equal(groups.length,1);assert.equal(groups[0].done,1);
+  const ids=api.partition(['a','b','c'],new Set(['b']),'b').ids;
+  const {shown}=summarize({...team,tasks:input.filter(r=>ids.has(r.id))},catalog,{filter:'blocked'});
+  assert.deepEqual(Array.from(api.treeGroups(shown)[0].tasks,r=>r.id),['c']);
+  assert.equal(api.treeGroups([]).length,0);
+});
 test('filtered diamond keeps both branches and one shared root without changing filters',()=>{
   const tasks=[make('A'),make('B',['A']),make('C',['A']),make('D',[],'completed'),make('E',['B','C','D'])];
   const filters=Object.freeze({...api.filtersFor('blocked'),query:'Task E'});
