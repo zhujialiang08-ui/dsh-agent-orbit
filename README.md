@@ -1,6 +1,14 @@
 # Agent Orbit · 智能体协作中心
 
-DeepSeek Harness 多智能体可视化协作增强插件 · v0.5.0-beta · MIT
+DeepSeek Harness 多智能体可视化协作增强插件 · v0.6.0-beta · MIT
+
+### 0.6.0-beta · 团队工作室
+
+打开 Agent Orbit 仍默认进入**协作树**。左侧导航把「会话任务」「团队工作室」「观察与复盘」分开；窄屏时导航移到内容上方。即使会话没有共享任务，也能在工作室设计团队。
+
+1. **模板中心**：选择一套模板，填写目标，修改团队名称，增删角色、编辑职责。点选角色卡下的前置成员，表示要等对方完成；再次点击取消。删除角色也会移除对它的依赖。四套分工分别保留，共用一个目标。「恢复默认」只重置当前分工和团队名称。关闭工作台或切换会话会丢弃全部草稿。
+2. **模拟运行**：点击「开始模拟」，在本地按依赖分波次。例：调研组的资料员和访谈员可同时开始，两人完成后分析员才能开始。能推进的分支会照常显示，无法推进的成员另列原因。模拟假设前置均成功，不预测耗时或实际结果，消耗 **0 Token**，不调用模型、不创建任务。
+3. **团队体检**：检查未填写的字段、重名、职责文本相同、依赖异常和全串行安排。提示是修改建议，不是强制规则。返回编辑后可重新模拟。确认方案后，在模板中心预览并手动复制请求；只有自行发送后才可能产生模型费用。
 
 ### 0.5.0-beta 新功能
 
@@ -37,6 +45,14 @@ DeepSeek Harness 多智能体可视化协作增强插件 · v0.5.0-beta · MIT
 
 ## English
 
+### 0.6.0-beta · Team studio
+
+The workspace still opens in **Team tree**. Navigation groups session tasks, Team studio and insights on the left (above the content on narrow screens). Studio works without live tasks.
+
+1. **Templates**: Edit team names, add or remove roles and describe their responsibilities. Toggle prerequisite roles on each card. Removing a role clears references to it. Four drafts share one goal. Restore defaults resets only the current team, not the goal. Closing the workspace or changing sessions discards the drafts.
+2. **Simulation**: Choose **Run simulation** to group independent members into waves and list blocked branches separately. The plan assumes prerequisites succeed; it does not estimate time or actual results. It uses **0 tokens**, calls no model and creates no tasks.
+3. **Team check**: Review missing fields, duplicate names, identical responsibilities, dependency issues and fully sequential plans. These are suggestions, not gates. Return to the editor to adjust the plan and manually copy your request. Sending it to a model yourself may incur charges.
+
 ### What's new in 0.5.0-beta
 
 The workspace now opens in **Team tree** by default. Expand a batch and an owner, then select a task for details. The tree shows task ownership, not which agent called another. Switch to **Dependency map** to see prerequisites and dependents.
@@ -68,7 +84,7 @@ The view reads only the current session's native projections. No automatic submi
 From the source directory with Node 18+ / 在源码目录执行：
 
 ```sh
-node test.mjs
+npm test
 npm pack --dry-run --ignore-scripts --json
 ```
 

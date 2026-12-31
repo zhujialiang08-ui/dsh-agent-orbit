@@ -3,8 +3,66 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react');
     const { createElement: h, useState, useSyncExternalStore } = React;
+    const editorZh = {
+      teamName:'团队名称',roleName:'角色名称',roleDuty:'职责',addRole:'添加角色',removeRole:'删除角色',restoreTemplate:'恢复默认',
+      roleList:'团队分工',roleNone:'无前置',roleWait:'等待以下角色完成',roleUnknown:'未命名角色',dutyUnknown:'待补充职责',teamUnknown:'未命名团队',
+      editHint:'四套模板共用目标，分工分别编辑。选择需要等待的角色，不选即可直接开始。',
+      editedTeam:'已修改',discardTeam:'恢复当前团队的默认名称和分工？目标会保留。',discardAll:'关闭会清除所有团队草稿和目标。确定关闭？',
+      researcherName:'资料员',researcherDuty:'收集资料，标注来源和日期。',interviewerName:'访谈员',interviewerDuty:'独立整理访谈证据，标明待确认的问题。',
+      analystName:'分析员',analystDuty:'交叉核验两组证据，汇总结论、来源和分歧。',
+      productName:'产品负责人',productDuty:'明确需求范围，列出可验证的验收条件。',engineerName:'工程师',engineerDuty:'按验收条件实现功能，说明变更范围。',
+      testerName:'测试员',testerDuty:'逐项验证验收条件，记录失败案例。',reviewerName:'独立审查员',reviewerDuty:'独立复核实现和测试证据，列出遗留风险。',
+      writerName:'作者',writerDuty:'根据目标撰写初稿并标明引用。',checkerName:'事实核查员',checkerDuty:'核对事实和引文，列出需修正之处。',
+      stylistName:'文字编辑',stylistDuty:'审核结构、语言和风格，提出修改建议。',chiefName:'主编',chiefDuty:'汇总核查结果和编辑意见，交付修订稿。',
+      designerName:'测试设计员',designerDuty:'检查输入边界和异常路径，设计复现步骤。',riskName:'风险分析员',riskDuty:'独立评估影响范围和严重程度。',
+      auditorName:'复核员',auditorDuty:'汇总疑点、影响和复现路径，按优先级排序。'
+    };
+    const editorEn = {
+      teamName:'Team name',roleName:'Role name',roleDuty:'Responsibilities',addRole:'Add role',removeRole:'Remove role',restoreTemplate:'Restore defaults',
+      roleList:'Team roles',roleNone:'No prerequisites',roleWait:'Wait for',roleUnknown:'Unnamed role',dutyUnknown:'Responsibilities to define',teamUnknown:'Unnamed team',
+      editHint:'Templates share one goal but have separate roles. Select the roles that must finish first, or leave all unselected to start immediately.',
+      editedTeam:'Edited',discardTeam:'Restore this team’s default name and roles? The goal will be kept.',discardAll:'Closing clears all team drafts and the goal. Close anyway?',
+      researcherName:'Researcher',researcherDuty:'Gather evidence and record sources and dates.',interviewerName:'Interviewer',interviewerDuty:'Independently compile interview evidence and flag open questions.',
+      analystName:'Analyst',analystDuty:'Cross-check both sets of evidence and report conclusions, sources and disagreements.',
+      productName:'Product owner',productDuty:'Define scope and measurable acceptance criteria.',engineerName:'Engineer',engineerDuty:'Implement the requirements and document the changes.',
+      testerName:'QA tester',testerDuty:'Verify each acceptance criterion and record failures.',reviewerName:'Independent reviewer',reviewerDuty:'Independently check the implementation and test evidence for residual risks.',
+      writerName:'Author',writerDuty:'Draft the piece and cite sources.',checkerName:'Fact checker',checkerDuty:'Check facts and citations and list corrections.',
+      stylistName:'Copy editor',stylistDuty:'Review structure, language and style and suggest changes.',chiefName:'Lead editor',chiefDuty:'Combine both reviews and deliver a revision.',
+      designerName:'Test designer',designerDuty:'Check boundary cases and failure paths and write reproduction steps.',riskName:'Risk analyst',riskDuty:'Independently assess impact and severity.',
+      auditorName:'Reviewer',auditorDuty:'Prioritize findings and document their impact and reproduction steps.'
+    };
+    const simZh = {
+      simRun:'开始模拟',simAgain:'重新模拟',simEdit:'返回编辑',simWave:'波次',simBlocked:'依赖阻塞',
+      simLocal:'仅在本地推演依赖顺序，消耗 0 Token。不会创建任务、启动智能体或发送目标。',
+      simRule:'同一波次可并行。假设前置成员均按计划完成，再安排下一波。',
+      simCount:'可安排成员',simPeak:'最大并行人数',simStart:'无需前置',simAfter:'等待',simNoRole:'未填写职责',
+      simClean:'未发现配置问题',simFindings:'待检查项',simHealthHint:'仅检查当前草稿的字段和依赖关系，不评估实际执行效果。',
+      simGoal:'补充团队目标，说明要交付什么、如何验收。',simTeam:'填写团队名称，方便识别方案。',simEmpty:'请先在编辑器中添加成员。',
+      simName:'为成员填写名称。',simRole:'填写成员职责，注明要交给下游的成果。',simDuplicate:'成员重名，请用不同名称区分。',
+      simOverlap:'职责相同，请确认各自的交付范围。',simId:'成员编号为空或重复，请重新添加该成员。',
+      simMissing:'缺少前置成员，请移除无效依赖或重新选择。',simCycle:'循环依赖，请解除环中的一条依赖。',
+      simSelf:'成员依赖自身，请移除自依赖。',simUpstream:'上游尚未就绪，请先排除前置成员的阻塞。',
+      simSerial:'全部串行。若有可独立完成的工作，可移除不必要的依赖。'
+    };
+    const simEn = {
+      simRun:'Run simulation',simAgain:'Run again',simEdit:'Back to editor',simWave:'Wave',simBlocked:'Blocked',
+      simLocal:'Local simulation · 0 tokens. No tasks are created, no agents are started and no goal is sent.',
+      simRule:'Members in a wave can work in parallel. Each wave assumes its prerequisites succeeded.',
+      simCount:'Schedulable members',simPeak:'Peak parallel members',simStart:'No prerequisites',simAfter:'Wait for',simNoRole:'No responsibilities specified',
+      simClean:'No configuration issues found',simFindings:'Items to review',simHealthHint:'Checks draft fields and dependencies only, not actual performance.',
+      simGoal:'Add a goal with a deliverable and acceptance criteria.',simTeam:'Name the team to identify this plan.',simEmpty:'Add members in the editor first.',
+      simName:'Name this member.',simRole:'Describe the responsibilities and expected handoff.',simDuplicate:'Use distinct member names.',
+      simOverlap:'Identical responsibilities. Check who owns each deliverable.',simId:'Missing or duplicate member ID. Add this member again.',
+      simMissing:'Missing prerequisite. Remove or replace the invalid dependency.',simCycle:'Circular dependency. Remove one edge in the cycle.',
+      simSelf:'Remove the dependency on this member itself.',simUpstream:'Resolve the blocked prerequisites first.',
+      simSerial:'All work is sequential. Remove unnecessary dependencies if some work can run independently.'
+    };
+
     const copy = {
       zh: {
+        ...editorZh,...simZh,
+        sessionViews:'会话任务',insights:'观察与复盘',studio:'团队工作室',simulate:'模拟运行',health:'团队体检',
+        localOnly:'本地草稿 · 关闭或切换会话后清除 · 0 Token · 不启动智能体',navLabel:'工作台导航',
         tree:'协作树',assignedTo:'当前负责人',treeHint:'按任务归属分组，不代表智能体调用关系。',
         batch:'批次',split:'从此任务开始新批次',merge:'移除此分界',allRuns:'全部批次',temporary:'按任务顺序分批，关闭工作台后清除分界',monitor:'异常监控',report:'执行报告',failureState:'执行失败',outside:'其他批次',
         unfinished:'未完成',source:'当前会话 · 共享任务',seen:'最近读取',snapshot:'连接状态未知 · 仅显示会话快照',matches:'当前显示',live:'已连接',
@@ -37,6 +95,9 @@ window.__ModuleLoader__.load({
         continuable:'可继续', external:'外部', 'one-shot':'单次', noMembers:'暂无直属成员'
       },
       en: {
+        ...editorEn,...simEn,
+        sessionViews:'Session tasks',insights:'Insights',studio:'Team studio',simulate:'Simulation',health:'Team check',
+        localOnly:'Local draft · Cleared on close or session switch · 0 tokens · No agents started',navLabel:'Workspace navigation',
         tree:'Team tree',assignedTo:'Filtered owner',treeHint:'Grouped by task owner, not by agent invocation.',
         batch:'Batch',split:'Start batch at task',merge:'Remove boundary',allRuns:'All batches',temporary:'Boundaries follow task order and clear on close',monitor:'Alerts',report:'Report',failureState:'Failed',outside:'Other batch',
         unfinished:'Unfinished',source:'This session · Shared tasks',seen:'Last read',snapshot:'Connection unknown · Session snapshot only',matches:'Showing',live:'Connected',
@@ -75,7 +136,22 @@ window.__ModuleLoader__.load({
       .ao-board dialog{position:fixed;inset:0;box-sizing:border-box;max-width:none;max-height:none;width:100vw;height:100dvh;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);margin:0;padding:0;border:0;overflow:auto;overscroll-behavior:contain;--accent:var(--dsw-alias-brand-primary);--aqua:var(--dsw-alias-state-success-primary);background-image:radial-gradient(ellipse at 75% 0%,color-mix(in srgb,var(--aqua) 10%,transparent),transparent 50%)}
       .ao-board dialog .ao-main{margin:auto;padding:clamp(12px,3vw,40px);max-width:1400px}
       .ao-board dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:16px}
-      .ao-board dialog nav{margin:18px 0;display:flex;gap:8px;flex-wrap:wrap}
+      .ao-board .ao-layout{display:grid;grid-template-columns:clamp(160px,17vw,220px) minmax(0,1fr);align-items:start;gap:clamp(16px,3vw,40px);margin-top:16px;border-top:1px solid var(--line)}
+      .ao-board .ao-content{min-width:0;padding-top:16px}
+      .ao-board .ao-content>h2{margin:0;font-size:19px}
+      .ao-board dialog nav{position:sticky;top:0;max-height:100dvh;overflow:auto;padding:0 14px 20px 0;box-sizing:border-box;border-right:1px solid var(--line)}
+      .ao-board dialog nav div{display:grid;gap:4px;margin-top:18px}
+      .ao-board dialog nav small{font-weight:600;margin:0 10px 4px}
+      .ao-board dialog nav button{padding:8px 10px;border-color:transparent}
+      .ao-board dialog button:disabled{opacity:.55;cursor:not-allowed}
+      .ao-board dialog :is(button,input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+      @media(max-width:720px){
+        .ao-board .ao-layout{display:block}
+        .ao-board dialog nav{position:static;border:0;border-bottom:1px solid var(--line);padding:6px 0 10px;max-height:none}
+        .ao-board dialog nav div{display:flex;flex-wrap:wrap;align-items:center;margin-top:4px}
+        .ao-board dialog nav small{margin:0;width:7em}
+        .ao-board dialog nav button{padding:5px}
+      }
       .ao-board dialog nav button[aria-pressed=true],.ao-board .ao-pill{background:var(--accent);color:var(--dsw-alias-bg-base);border-color:transparent}
       .ao-board .ao-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px;margin:12px 0}
       .ao-board dialog .ao-cards button{padding:14px;border-radius:15px;display:grid;gap:6px}
@@ -87,7 +163,7 @@ window.__ModuleLoader__.load({
       .ao-board textarea{font:inherit;box-sizing:border-box;width:100%;padding:14px;border-radius:12px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);border:1px solid var(--line)}
       .ao-board dialog article{padding:14px 0}.ao-board dialog progress{accent-color:var(--aqua)}
       .ao-board :is(input,button,select){background:transparent;color:inherit;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font:inherit;max-width:100%;min-width:0}
-      .ao-board button{cursor:pointer;text-align:start}.ao-board button:is(:hover,[aria-pressed=true]){background:var(--tint);border-color:var(--dsw-alias-brand-primary)}
+      .ao-board button{cursor:pointer;text-align:start}.ao-board button:not(.ao-pill):is(:hover,[aria-pressed=true]){background:var(--tint);border-color:var(--dsw-alias-brand-primary)}
       .ao-board .ao-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0}.ao-board input{flex:1 1 180px}
       .ao-board article{border-top:1px solid var(--line);padding:7px 0}.ao-board progress{flex:1;accent-color:var(--dsw-alias-brand-primary);min-width:48px;height:9px}
       .ao-board small{font-size:12px;opacity:.83}.ao-board p{margin:6px 0;white-space:pre-wrap;user-select:text}.ao-board strong{font-weight:600}
@@ -207,22 +283,160 @@ window.__ModuleLoader__.load({
     }
     const button = (label,onClick,props) => h('button',{type:'button',onClick,...props},label);
     const row = (...items) => h('div',{className:'ao-row'},...items);
-    function Template({t,kind,setKind,goal,setGoal}) {
-      const [receipt,setReceipt] = useState(null);
-      const preview=requestText(t,kind,goal);
+    function defaultDraft(t,kind) {
+      const plans={
+        research:[['researcher'],['interviewer'],['analyst',1,2]],
+        ship:[['product'],['engineer',1],['tester',2],['reviewer',3]],
+        editor:[['writer'],['checker',1],['stylist',1],['chief',2,3]],
+        audit:[['designer'],['risk'],['auditor',1,2]]
+      };
+      return {name:t(kind),members:plans[kind].map(([key,...deps],i)=>({
+        id:`m${i+1}`,name:t(key+'Name'),role:t(key+'Duty'),dependsOn:deps.map(n=>`m${n}`)
+      }))};
+    }
+    function editorLabel(t,m,i) {return `${i+1}. ${m.name.trim()||t('roleUnknown')}`;}
+    function studioText(t,draft,goal) {
+      if(!goal.trim())return '';
+      const labels=new Map(draft.members.map((m,i)=>[m.id,editorLabel(t,m,i)]));
+      return [t('prompt')+goal.trim(),'',draft.name.trim()||t('teamUnknown'),...draft.members.map(m=>{
+        const deps=m.dependsOn.map(id=>labels.get(id)||`${t('lost')} (${id})`);
+        return `${labels.get(m.id)} — ${m.role.trim()||t('dutyUnknown')}\n   ${deps.length?t('roleWait')+': '+deps.join(' / '):t('roleNone')}`;
+      })].join('\n');
+    }
+    function Template({t,kind,setKind,goal,setGoal,draft,setDraft,go,drafts}) {
+      const [receipt,setReceipt]=useState(null);
+      const preview=studioText(t,draft,goal);
       const sequence=React.useRef(0);
       const result=receiptFor(receipt,preview,sequence.current);
       React.useEffect(()=>()=>{sequence.current++;},[preview]);
       function clear(){sequence.current++;setReceipt(null);}
-      return h('section',null,h('div',{className:'ao-cards'},...['research','ship','editor','audit'].map(k=>
-        button(h(React.Fragment,null,h('strong',null,t(k)),h('small',null,t(k+'Plan'))),()=>{clear();setKind(k);},{key:k,'aria-pressed':kind===k}))),
-        h('textarea',{rows:4,value:goal,maxLength:4000,'aria-label':t('goal'),placeholder:t('goal'),onChange:e=>{clear();setGoal(e.target.value);}}),
+      const {members}=draft;
+      function update(fields){clear();setDraft({...draft,...fields});}
+      function edit(id,fields){update({members:members.map(m=>m.id===id?{...m,...fields}:m)});}
+      function remove(id){
+        update({members:members.filter(m=>m.id!==id).map(m=>({...m,dependsOn:m.dependsOn.filter(dep=>dep!==id)}))});
+      }
+      function add(){
+        let n=members.length+1;
+        while(members.some(m=>m.id===`m${n}`))n++;
+        update({members:[...members,{id:`m${n}`,name:'',role:'',dependsOn:[]}]});
+      }
+      return h('section',null,
+        h('div',{className:'ao-cards'},...['research','ship','editor','audit'].map(k=>
+          button(h(React.Fragment,null,h('strong',null,t(k)),h('small',null,drafts[k]?
+            `${t('editedTeam')} · ${drafts[k].name.trim()||t('teamUnknown')} · ${t('roleList')} ${drafts[k].members.length}`:t(k+'Plan'))),
+            ()=>{clear();setKind(k);},{key:k,'aria-pressed':kind===k}))),
+        row(h('strong',null,t('teamName')),h('input',{value:draft.name,maxLength:100,'aria-label':t('teamName'),onChange:e=>update({name:e.target.value})}),
+          button(t('restoreTemplate'),()=>{if(window.confirm(t('discardTeam'))){clear();setDraft(null);}},{disabled:!drafts[kind]})),
+        h('textarea',{rows:3,value:goal,maxLength:4000,'aria-label':t('goal'),placeholder:t('goal'),onChange:e=>{clear();setGoal(e.target.value);}}),
+        row(h('strong',null,`${t('roleList')} · ${members.length}`),button(t('addRole'),add)),
+        h('small',null,t('editHint')),
+        h('div',{className:'ao-cards',style:{gridTemplateColumns:'repeat(auto-fit,minmax(min(290px,100%),1fr))'}},...members.map((m,i)=>
+          h('article',{key:m.id,style:{border:'1px solid var(--line)',padding:12,borderRadius:12,minWidth:0}},
+            row(h('strong',null,i+1),h('input',{value:m.name,maxLength:80,'aria-label':`${t('roleName')} ${i+1}`,placeholder:t('roleName'),onChange:e=>edit(m.id,{name:e.target.value})}),
+              button(t('removeRole'),()=>remove(m.id),{disabled:members.length===1,'aria-label':`${t('removeRole')} ${i+1}`})),
+            h('textarea',{value:m.role,rows:3,maxLength:2000,'aria-label':`${t('roleDuty')} ${i+1}`,placeholder:t('roleDuty'),onChange:e=>edit(m.id,{role:e.target.value})}),
+            h('small',null,t(m.dependsOn.length?'roleWait':'roleNone')),
+            row(...members.map((other,j)=>other.id===m.id?null:button(editorLabel(t,other,j),()=>{
+              const deps=m.dependsOn;
+              edit(m.id,{dependsOn:deps.includes(other.id)?deps.filter(id=>id!==other.id):[...deps,other.id]});
+            },{key:other.id,'aria-pressed':m.dependsOn.includes(other.id),style:{padding:'4px 8px',borderRadius:8}})))))),
+        row(button(t('simulate'),()=>go('simulate')),button(t('health'),()=>go('health'))),
         h('h3',null,t('preview')),h('p',null,preview||t('goal')),h('small',null,t('caution')),
         row(button(t('copy'),async()=>{
           clear();const token=sequence.current;
           const status=await copyRequest(preview,navigator.clipboard);
           if(token===sequence.current)setReceipt({preview,status,token});
         },{disabled:!preview}),h('span',{role:'status'},result && t(result))));
+    }
+
+    function simulateDraft({members}) {
+      const byId=new Map(), invalid=new Set();
+      for(const member of members){
+        if(!member.id.trim() || byId.has(member.id)) invalid.add(member.id);
+        byId.set(member.id,member);
+      }
+      const done=new Set(), waves=[];
+      // Commit only complete waves, so member order never advances a dependent early.
+      while(done.size<members.length){
+        const wave=members.filter(m=>!invalid.has(m.id) && !done.has(m.id) && m.dependsOn.every(id=>done.has(id)));
+        if(!wave.length) break;
+        waves.push(wave);
+        for(const m of wave) done.add(m.id);
+      }
+      // A downstream member waiting on a cycle need not belong to that cycle.
+      function reason(member,waiting){
+        if(invalid.has(member.id)) return 'simId';
+        if(waiting.includes(member.id)) return 'simSelf';
+        if(waiting.some(id=>!byId.has(id))) return 'simMissing';
+        const visit=new Set(waiting);
+        for(const id of visit){
+          if(id===member.id) return 'simCycle';
+          if(!invalid.has(id) && byId.has(id)){
+            for(const dep of byId.get(id).dependsOn) if(!done.has(dep)) visit.add(dep);
+          }
+        }
+        return 'simUpstream';
+      }
+      const blocked=members.filter(m=>!done.has(m.id)).map(member=>{
+        const waiting=member.dependsOn.filter(id=>!done.has(id));
+        return {member,reason:reason(member,waiting),waiting};
+      });
+      return {waves,blocked};
+    }
+
+    function inspectDraft(draft,goal){
+      const plan=simulateDraft(draft),issues=[...plan.blocked];
+      if(!draft.members.length) issues.push({reason:'simEmpty'});
+      if(!draft.name.trim()) issues.push({reason:'simTeam'});
+      if(!goal.trim()) issues.push({reason:'simGoal'});
+      const names=new Set(),roles=new Set();
+      for(const member of draft.members){
+        const name=member.name.trim().toLowerCase(),role=member.role.trim().toLowerCase();
+        if(!name) issues.push({member,reason:'simName'});
+        else if(names.has(name)) issues.push({member,reason:'simDuplicate'});
+        if(!role) issues.push({member,reason:'simRole'});
+        else if(roles.has(role)) issues.push({member,reason:'simOverlap'});
+        names.add(name);roles.add(role);
+      }
+      if(plan.waves.length>=3 && plan.waves.length===draft.members.length) issues.push({reason:'simSerial'});
+      return {issues,plan};
+    }
+
+    function simLabels(t,members){
+      const names=new Map(members.map((m,i)=>[m.id,editorLabel(t,m,i)]));
+      return ids=>ids.map(id=>names.get(id)||id).join(' · ');
+    }
+    function simIssues(t,issues,labels){
+      return issues.map(({member,reason,waiting},i)=>h('article',{key:i},
+        member && h('strong',null,labels([member.id])),
+        h('p',null,t(reason)),waiting?.length>0 && h('small',null,t('simAfter')+': '+labels(waiting))));
+    }
+    function Simulation({t,draft,goal,go}){
+      const [run,setRun]=useState(null);
+      const key=JSON.stringify([draft,goal]);
+      const plan=run?.key===key ? run.plan : null;
+      const labels=simLabels(t,draft.members);
+      return h('section',null,h('h3',null,t('simulate'),' · ',draft.name),
+        h('p',null,goal.trim()||t('simGoal')),h('small',null,t('simLocal')),
+        row(button(t(plan?'simAgain':'simRun'),()=>setRun({key,plan:simulateDraft(draft)}),{disabled:!draft.members.length,className:'ao-pill'}),
+          button(t('simEdit'),()=>go('templates')),button(t('health'),()=>go('health'))),
+        !draft.members.length && h('p',null,t('simEmpty')),
+        plan && h('div',null,
+          h('p',{role:'status'},t('simCount')+': '+(draft.members.length-plan.blocked.length)+' / '+draft.members.length+' · '+t('simPeak')+': '+Math.max(0,...plan.waves.map(w=>w.length))),
+          h('small',null,t('simRule')),
+          ...plan.waves.map((wave,i)=>h('article',{key:i},h('strong',null,t('simWave')+' '+(i+1)),
+            h('div',{className:'ao-cards'},...wave.map(m=>h('div',{key:m.id},h('strong',null,labels([m.id])),
+              h('p',null,m.role.trim()||t('simNoRole')),h('small',null,m.dependsOn.length?t('simAfter')+': '+labels(m.dependsOn):t('simStart'))))))),
+          plan.blocked.length>0 && h('h3',null,t('simBlocked')+' · '+plan.blocked.length),
+          simIssues(t,plan.blocked,labels)));
+    }
+    function Health({t,draft,goal,go}){
+      const {issues}=inspectDraft(draft,goal);
+      return h('section',null,h('h3',null,t('health'),' · ',draft.name),h('small',null,t('simHealthHint')),
+        row(button(t('simEdit'),()=>go('templates')),button(t('simulate'),()=>go('simulate'))),
+        h('p',{role:'status'},issues.length?t('simFindings')+': '+issues.length:t('simClean')),
+        simIssues(t,issues,simLabels(t,draft.members)));
     }
     // Iterative DFS: the current path detects cycles; finished nodes may be shared.
     function blockers(index,id) {
@@ -571,11 +785,33 @@ window.__ModuleLoader__.load({
       }
       return {starts,ids};
     }
-    function Workspace({team,catalog,state,connection,t,generation}) {
+    const navGroups=[
+      ['sessionViews',['tree','map','list']],
+      ['studio',['templates','simulate','health']],
+      ['insights',['monitor','report','timeline']]
+    ];
+    const studioViews={templates:Template,simulate:Simulation,health:Health};
+    function Workspace({team,catalog,state,connection,t,generation,dirty}) {
       const [view,switchView]=useState('tree');
+      const StudioView=studioViews[view];
+      const heading=React.useRef(null);
+      function go(next){
+        switchView(next);
+      }
+      React.useEffect(()=>{
+        heading.current?.closest('dialog')?.scrollTo(0,0);
+        heading.current?.focus({preventScroll:true});
+      },[view]);
       const [filters,setFilters]=useState(filtersFor);
       const [kind,setKind]=useState('research');
       const [goal,setGoal]=useState('');
+      const [drafts,setDrafts]=useState({});
+      React.useLayoutEffect(()=>{
+        dirty.current=!!goal || Object.values(drafts).some(Boolean);
+        return ()=>{dirty.current=false;};
+      },[dirty,drafts,goal]);
+      const draft=React.useMemo(()=>drafts[kind]??defaultDraft(t,kind),[drafts,kind,t]);
+      const setDraft=value=>setDrafts(prev=>({...prev,[kind]:value}));
       const [log,update]=useState([]);
       const [reading,stamp]=useState(null);
       const baseline=React.useRef(null);
@@ -591,7 +827,7 @@ window.__ModuleLoader__.load({
       const scoped=React.useMemo(()=>source.tasks.filter(r=>ids.has(r.id)),[source,ids]);
       const batch=selected?`${t('batch')} ${starts.indexOf(selected)+1} · ${selected}`:t('allRuns');
       function changeBatch(id){choose(id);setFilters(filtersFor());}
-      function locate(id){setFilters({...filtersFor(),focus:id});switchView('list');}
+      function locate(id){setFilters({...filtersFor(),focus:id});go('list');}
       const controls=!bad && order.length>0 && row(h('strong',null,t('batch')),
         h('select',{'aria-label':t('batch'),value:selected,onChange:e=>changeBatch(e.target.value)},h('option',{value:''},t('allRuns')),
           ...starts.map((id,i)=>h('option',{key:id,value:id},`${i+1} · ${id} · ${source.index.get(id)?.subject||'—'}`))),
@@ -614,38 +850,44 @@ window.__ModuleLoader__.load({
           h('article',{key:i},row(h('time',null,new Date(time).toLocaleString()),h('strong',null,t(kind)),id,(value||old).subject),
             ...fields.map(field=>h('div',{key:field},h('small',null,t(field),': '),
               old && changeLabel(t,field,old[field]),old && value && ' → ',value && changeLabel(t,field,value[field]))))));
-      return h(React.Fragment,null,
-        row(h('strong',null,t('source')),!state && h('small',null,t(connection?'live':'snapshot')),
-          !bad && reading?.generation===generation && h('small',null,t('seen'),': ',new Date(reading.time).toLocaleTimeString())),
-        h('nav',null,...['tree','map','list','monitor','report','timeline','templates'].map(k=>button(t(k),()=>switchView(k),{key:k,'aria-pressed':view===k}))),
-        view!=='templates' && controls,
-        state && row(h('span',{role:'status'},t(state)),state==='offline' && connection?.reconnect && button(t('retry'),()=>connection.reconnect())),
+      const navigation=h('nav',{'aria-label':t('navLabel')},...navGroups.map(([group,items])=>
+        h('div',{key:group,role:'group','aria-label':t(group)},h('small',null,t(group)),
+          ...items.map(k=>button(t(k),()=>go(k),{key:k,'aria-pressed':view===k})))));
+      return h('div',{className:'ao-layout'},navigation,h('section',{className:'ao-content'},
+        h('h2',{ref:heading,tabIndex:-1},t(view)),
+        StudioView?row(h('strong',null,t('studio')),h('small',null,t('localOnly'))):
+          row(h('strong',null,t('source')),!state && h('small',null,t(connection?'live':'snapshot')),
+            !bad && reading?.generation===generation && h('small',null,t('seen'),': ',new Date(reading.time).toLocaleTimeString())),
+        !StudioView && controls,
+        !StudioView && state && row(h('span',{role:'status'},t(state)),state==='offline' && connection?.reconnect && button(t('retry'),()=>connection.reconnect())),
         !bad && reading?.generation===generation && h(Monitor,{tasks:scoped,index:source.index,t,report:view==='report',hidden:!['monitor','report'].includes(view),batch,online:!!connection,locate}),
-        view==='templates'?h(Template,{t,kind,setKind,goal,setGoal}):state?null:view==='timeline'?history:
+        StudioView?h(StudioView,{t,kind,setKind,goal,setGoal,draft,setDraft,go,drafts}):state?null:view==='timeline'?history:
           ['monitor','report'].includes(view)?bad&&h('p',null,t(team?'failed':'unavailable')):
-          h(Board,{team:bad?team:{...team,tasks:scoped},fullIndex:source.index,catalog,t,view,filters,setFilters,batch,locate}));
+          h(Board,{team:bad?team:{...team,tasks:scoped},fullIndex:source.index,catalog,t,view,filters,setFilters,batch,locate})));
     }
     const snapshotOnly={subscribe:()=>()=>{},getSnapshot:()=>true};
-    function LiveWorkspace({useSession,useProjection,sessionId,connection,t}) {
+    function LiveWorkspace({useSession,useProjection,sessionId,connection,t,dirty}) {
       const team = useProjection('agentTeam');
       const catalog = useProjection('subagentCatalog');
       const store=connection?.generation || snapshotOnly;
       const generation = useSyncExternalStore(listener => store.subscribe(listener), () => store.getSnapshot());
       const state = useSession(s => lifecycle(s,sessionId,generation));
-      return h(Workspace,{team,catalog,state,connection:store===snapshotOnly?null:connection,t,generation});
+      return h(Workspace,{team,catalog,state,connection:store===snapshotOnly?null:connection,t,generation,dirty});
     }
     function Panel({useDocumentPortal,t,services,...props}) {
       const [expanded,toggle] = useState(false);
       const Portal=useDocumentPortal();
       const dialog=React.useRef(null);
+      const dirty=React.useRef(false);
+      const canClose=()=>!dirty.current || window.confirm(t('discardAll'));
       const brand='Agent Orbit'+(t('title')==='Agent Orbit'?'':` · ${t('title')}`);
       return h(React.Fragment,null,h('style',null,css),
         h('span',{className:'ao-board',style:{width:'auto',whiteSpace:'nowrap'}},
         button('◎ Agent Orbit',()=>{dialog.current.showModal();toggle(true);},{title:brand+' · '+t('launch'),'aria-haspopup':'dialog',style:{padding:'3px 8px'}})),
         h(Portal,null,h('div',{className:'ao-board'},
-        h('dialog',{ref:dialog,'aria-label':brand,onClose:()=>toggle(false),onKeyDown:e=>e.stopPropagation()},
-          h('div',{className:'ao-main'},h('header',null,h('strong',null,brand),button(t('close')+' ×',()=>dialog.current.close())),
-            expanded && h(LiveWorkspace,{...props,connection:services.get('connection'),t}))))));
+        h('dialog',{ref:dialog,'aria-label':brand,onClose:()=>toggle(false),onCancel:e=>{if(!canClose())e.preventDefault();},onKeyDown:e=>e.stopPropagation()},
+          h('div',{className:'ao-main'},h('header',null,h('strong',null,brand),button(t('close')+' ×',()=>{if(canClose())dialog.current.close();})),
+            expanded && h(LiveWorkspace,{...props,connection:services.get('connection'),t,dirty}))))));
     }
     return {
       inject:['slots','locale'],
