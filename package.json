@@ -1,6 +1,6 @@
 {
   "name":"dsh-agent-orbit",
-  "version":"0.2.0-beta",
+  "version":"0.4.0-beta",
   "description":"Agent Orbit · 智能体协作中心 — DeepSeek Harness 多智能体可视化协作增强插件",
   "license":"MIT",
   "repository":{"type":"git","url":"git+https://github.com/zhujialiang08-ui/dsh-agent-orbit.git"},

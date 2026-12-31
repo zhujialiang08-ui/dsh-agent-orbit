@@ -5,9 +5,15 @@ window.__ModuleLoader__.load({
     const { createElement: h, useState, useSyncExternalStore } = React;
     const copy = {
       zh: {
+        batch:'批次',split:'从此任务开始新批次',merge:'移除此分界',allRuns:'全部批次',temporary:'按任务顺序分批，关闭工作台后清除分界',monitor:'异常监控',report:'执行报告',failureState:'执行失败',outside:'其他批次',
+        unfinished:'未完成',source:'当前会话 · 共享任务',seen:'最近读取',snapshot:'连接状态未知 · 仅显示会话快照',matches:'当前显示',live:'已连接',
+        trace:'追踪阻塞',roots:'阻塞源头',branches:'未完成的前置 → 后续任务',loop:'循环',lost:'缺失或已删除',
+        back:'返回原任务',noRoots:'没有可确认的阻塞源头。',more:'显示更多',
         launch:'打开全屏工作台',close:'关闭',map:'依赖拓扑',list:'任务清单',timeline:'观察时间线',templates:'模板中心',
         zoomIn:'放大',zoomOut:'缩小',home:'复位',hint:'拖动空白处平移 · 选择节点查看上下游 · 箭头指向后续任务',
-        parents:'直接前置',children:'直接后续',cycle:'存在循环或未解析的前置任务，请核对清单。',
+        parents:'直接前置',children:'直接后续',cycle:'完整任务图存在循环依赖。',
+        absent:'完整任务图缺少前置任务',hidden:'以下前置任务被筛选隐藏',overview:'全局任务概览',
+        subject:'标题',state:'状态',dependencies:'依赖',
         scope:'仅记录本次工作台打开后观察到的变化，最多 80 条；时间为本机观察时间，不是任务发生时间。断线或数据异常后重建基线。',
         baseline:'已建立观察基线，尚未发现变化。',added:'首次观察到',changed:'任务变化',gone:'不再出现在投影中',
         inferred:'按已分配任务统计，不代表在线状态',goal:'输入团队目标',preview:'请求预览',
@@ -17,7 +23,7 @@ window.__ModuleLoader__.load({
         editorPlan:'作者起草，事实核查员与文字编辑并行审核，主编汇总并交付修订稿。',
         auditPlan:'测试设计员和风险分析员分别检查边界与影响，复核员汇总疑点和复现路径。',
         title:'智能体协作中心', members:'直属成员', unknown:'未知', noOwner:'未分配', all:'全部任务',
-        ready:'可领取', waiting:'待处理', completed:'已完成', in_progress:'进行中', blocked:'等待前置',
+        ready:'已就绪', waiting:'待处理', completed:'已完成', in_progress:'进行中', blocked:'等待前置',
         loading:'正在读取会话…', offline:'连接中断，等待 DSH 恢复。', retry:'重新连接 DSH',
         unavailable:'当前会话没有可用的共享任务投影。', missing:'无法读取直属成员目录。',
         failed:'任务记录异常，无法确认进度。请重新打开会话。', empty:'暂无共享任务。',
@@ -30,9 +36,15 @@ window.__ModuleLoader__.load({
         continuable:'可继续', external:'外部', 'one-shot':'单次', noMembers:'暂无直属成员'
       },
       en: {
+        batch:'Batch',split:'Start batch at task',merge:'Remove boundary',allRuns:'All batches',temporary:'Boundaries follow task order and clear on close',monitor:'Alerts',report:'Report',failureState:'Failed',outside:'Other batch',
+        unfinished:'Unfinished',source:'This session · Shared tasks',seen:'Last read',snapshot:'Connection unknown · Session snapshot only',matches:'Showing',live:'Connected',
+        trace:'Trace blockers',roots:'Root blockers',branches:'Incomplete prerequisite → dependent',loop:'Cycle',lost:'Missing or deleted',
+        back:'Back to original task',noRoots:'No confirmed root blockers.',more:'Show more',
         launch:'Open full workspace',close:'Close',map:'Dependency map',list:'Task list',timeline:'Observation log',templates:'Templates',
         zoomIn:'Zoom in',zoomOut:'Zoom out',home:'Reset view',hint:'Drag the canvas to pan · Select a node for neighbors · Arrows point to dependents',
-        parents:'Direct prerequisites',children:'Direct dependents',cycle:'Cycle or unresolved prerequisite detected. Check the list.',
+        parents:'Direct prerequisites',children:'Direct dependents',cycle:'The full task graph contains a dependency cycle.',
+        absent:'Prerequisites missing from the full graph',hidden:'Prerequisites hidden by filters',overview:'All task counts',
+        subject:'Title',state:'Status',dependencies:'Dependencies',
         scope:'Last 80 changes observed while this workspace is open. Local observation times, not event times. Connection gaps and errors reset the baseline.',
         baseline:'Baseline established. No changes observed yet.',added:'First seen',changed:'Task changed',gone:'No longer in projection',
         inferred:'Based on assigned tasks, not online presence',goal:'Enter a team goal',preview:'Request preview',
@@ -56,30 +68,31 @@ window.__ModuleLoader__.load({
       }
     };
     const css = `
-      .ao-board{font:inherit;font-size:13px;line-height:1.5;color:inherit;overflow-wrap:anywhere;min-width:0;width:100%;--line:color-mix(in srgb,currentColor 16%,transparent);--tint:color-mix(in srgb,Highlight 14%,transparent)}
-      .ao-board summary{cursor:pointer;padding:5px 0}.ao-board summary::marker{color:Highlight}
-      .ao-board dialog{position:fixed;inset:0;box-sizing:border-box;max-width:none;max-height:none;width:100vw;height:100dvh;background:Canvas;color:CanvasText;margin:0;padding:0;border:0;overflow:auto;overscroll-behavior:contain;--accent:light-dark(#463fc3,#b1afff);--aqua:light-dark(#087872,#6ae8da);background-image:radial-gradient(ellipse at 75% 0%,color-mix(in srgb,var(--aqua) 10%,transparent),transparent 50%)}
+      .ao-board{font:inherit;font-size:13px;line-height:1.5;color:inherit;overflow-wrap:anywhere;min-width:0;width:100%;--line:color-mix(in srgb,currentColor 16%,transparent);--tint:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent)}
+      .ao-board summary{cursor:pointer;padding:5px 0}.ao-board summary::marker{color:var(--dsw-alias-brand-primary)}
+      .ao-board dialog{position:fixed;inset:0;box-sizing:border-box;max-width:none;max-height:none;width:100vw;height:100dvh;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);margin:0;padding:0;border:0;overflow:auto;overscroll-behavior:contain;--accent:var(--dsw-alias-brand-primary);--aqua:var(--dsw-alias-state-success-primary);background-image:radial-gradient(ellipse at 75% 0%,color-mix(in srgb,var(--aqua) 10%,transparent),transparent 50%)}
       .ao-board dialog .ao-main{margin:auto;padding:clamp(12px,3vw,40px);max-width:1400px}
       .ao-board dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:16px}
       .ao-board dialog nav{margin:18px 0;display:flex;gap:8px;flex-wrap:wrap}
-      .ao-board dialog nav button[aria-pressed=true],.ao-board .ao-pill{background:var(--accent);color:Canvas;border-color:transparent}
+      .ao-board dialog nav button[aria-pressed=true],.ao-board .ao-pill{background:var(--accent);color:var(--dsw-alias-bg-base);border-color:transparent}
       .ao-board .ao-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px;margin:12px 0}
       .ao-board dialog .ao-cards button{padding:14px;border-radius:15px;display:grid;gap:6px}
       .ao-board .ao-stage{overflow:auto;height:clamp(220px,45vh,640px);background:radial-gradient(var(--line) 1px,transparent 1px) 0 0 / 18px 18px;border:1px solid var(--line);border-radius:16px;cursor:grab;touch-action:none}
       .ao-board .ao-surface{position:relative;transform-origin:top left}.ao-board .ao-edge{position:absolute;inset:0;pointer-events:none}
-      .ao-board dialog .ao-node{position:absolute;width:202px;height:88px;background:Canvas;border:1px solid var(--accent);display:grid;gap:3px;align-content:center;padding:10px;box-sizing:border-box;box-shadow:0 3px 9px var(--line)}
-      .ao-board .ao-node>*{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.ao-board dialog .ao-node[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 15%,Canvas);outline:2px solid var(--accent)}
+      .ao-board dialog .ao-node{position:absolute;width:202px;height:88px;background:var(--dsw-alias-bg-base);border:1px solid var(--accent);display:grid;gap:3px;align-content:center;padding:10px;box-sizing:border-box;box-shadow:0 3px 9px var(--line)}
+      .ao-board .ao-node>*{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.ao-board dialog .ao-node[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 15%,var(--dsw-alias-bg-base));outline:2px solid var(--accent)}
       .ao-board dialog .ao-node[data-neighbor=true]{border:2px solid var(--aqua)}
-      .ao-board textarea{font:inherit;box-sizing:border-box;width:100%;padding:14px;border-radius:12px;background:Canvas;color:CanvasText;border:1px solid var(--line)}
+      .ao-board textarea{font:inherit;box-sizing:border-box;width:100%;padding:14px;border-radius:12px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);border:1px solid var(--line)}
       .ao-board dialog article{padding:14px 0}.ao-board dialog progress{accent-color:var(--aqua)}
       .ao-board :is(input,button,select){background:transparent;color:inherit;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font:inherit;max-width:100%;min-width:0}
-      .ao-board button{cursor:pointer;text-align:start}.ao-board button:is(:hover,[aria-pressed=true]){background:var(--tint);border-color:Highlight}
+      .ao-board button{cursor:pointer;text-align:start}.ao-board button:is(:hover,[aria-pressed=true]){background:var(--tint);border-color:var(--dsw-alias-brand-primary)}
       .ao-board .ao-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0}.ao-board input{flex:1 1 180px}
-      .ao-board article{border-top:1px solid var(--line);padding:7px 0}.ao-board progress{flex:1;accent-color:Highlight;min-width:48px;height:9px}
+      .ao-board article{border-top:1px solid var(--line);padding:7px 0}.ao-board progress{flex:1;accent-color:var(--dsw-alias-brand-primary);min-width:48px;height:9px}
       .ao-board small{font-size:12px;opacity:.83}.ao-board p{margin:6px 0;white-space:pre-wrap;user-select:text}.ao-board strong{font-weight:600}
     `;
     const text = v => typeof v === 'string' && v.length > 0;
     function taskState(task) {
+      if(task.status==='failed')return 'failureState';
       if (task.status === 'pending') return task.ready ? 'ready' : task.blockedBy.length ? 'blocked' : 'waiting';
       return ['completed','in_progress'].includes(task.status) ? task.status : 'unknown';
     }
@@ -98,19 +111,23 @@ window.__ModuleLoader__.load({
       const bad = team?.failure !== undefined || (team && (!Array.isArray(team.tasks) || !team.tasks.every(validTask) || typeof team.enabled !== 'boolean'));
       const tasks = bad || !team ? [] : team.tasks.filter(r => r.status !== 'deleted');
       const index = new Map(tasks.map(r => [r.id,r]));
-      const complete = tasks.filter(r => r.status === 'completed').length;
+      const totals = {all:tasks.length,ready:0,blocked:0,waiting:0,in_progress:0,completed:0,unknown:0,failureState:0};
+      for(const r of tasks)totals[taskState(r)]++;
+      const complete = totals.completed;
+      totals.unfinished=tasks.length-complete;
       const term = query.trim().toLowerCase();
       const shown = tasks.filter(r => (!owner || r.ownerId === owner) && (!focus || r.id === focus)
-        && (filter === 'all' || filter === taskState(r)) && [r.id,r.subject,r.ownerName,r.ownerId].some(s => s?.toLowerCase().includes(term)));
-      return {members,bad,tasks,index,complete,shown};
+        && (filter === 'all' || (filter==='unfinished' ? r.status!=='completed' : filter===taskState(r))) && [r.id,r.subject,r.ownerName,r.ownerId].some(s => s?.toLowerCase().includes(term)));
+      return {members,bad,tasks,index,complete,shown,totals};
     }
+    const filtersFor = (filter='all') => ({query:'',filter,owner:null,focus:null});
     function graph(tasks) {
       const nodes = new Map(tasks.map(task=>[task.id,{task,parents:[],children:[],depth:0}]));
-      let unresolved = false;
+      const absent = new Set();
       for(const node of nodes.values()) {
         for(const id of new Set(node.task.blockedBy)) {
           const parent = nodes.get(id);
-          if(!parent){unresolved=true;continue;}
+          if(!parent){absent.add(id);continue;}
           parent.children.push(node.task.id);
           node.parents.push(id);
         }
@@ -133,18 +150,34 @@ window.__ModuleLoader__.load({
         rows[col]=(rows[col]||0)+1;
         width=Math.max(width,node.x+226);height=Math.max(height,node.y+112);
       }
-      return {nodes,width,height,unresolved:unresolved || queue.length!==nodes.size};
+      const cycle=queue.length!==nodes.size;
+      return {nodes,width,height,absent,cycle,unresolved:cycle || absent.size>0};
+    }
+    function diagnose(tasks,shown,index) {
+      const {nodes,absent,cycle:localCycle}=graph(tasks);
+      const full=index && index.size>tasks.length ? graph([...index.values()]).nodes : nodes;
+      const cycle=localCycle||tasks.some(task=>full.get(task.id)?.left>0);
+      const visible=new Set(shown.map(r=>r.id));
+      const hidden=new Set();
+      for(const task of shown)for(const id of task.blockedBy){
+        if(nodes.has(id)&&!visible.has(id))hidden.add(id);
+      }
+      return {absent,cycle,hidden};
+    }
+    function observedFields(r) {
+      const owner=r.ownerName && r.ownerId ? `${r.ownerName} (${r.ownerId})` : r.ownerName || r.ownerId || '';
+      return {subject:r.subject,state:taskState(r),owner,dependencies:[...new Set(r.blockedBy)].sort()};
     }
     function observe(previous,tasks,time) {
-      const current=new Map(tasks.map(r=>[r.id,{subject:r.subject,state:taskState(r),owner:r.ownerName||r.ownerId,
-        signature:JSON.stringify([r.revision,r.subject,r.ownerId,r.ownerName,r.status,r.ready,r.blockedBy])}]));
+      const current=new Map(tasks.map(r=>[r.id,observedFields(r)]));
       const events=[];
       if(previous) {
         for(const [id,value] of current) {
           const old=previous.get(id);
-          if(old?.signature!==value.signature)events.push({id,time,kind:old?'changed':'added',old,value});
+          const fields=Object.keys(value).filter(k=>JSON.stringify(old?.[k])!==JSON.stringify(value[k]));
+          if(fields.length)events.push({id,time,kind:old?'changed':'added',old,value,fields});
         }
-        for(const [id,old] of previous)if(!current.has(id))events.push({id,time,kind:'gone',old});
+        for(const [id,old] of previous)if(!current.has(id))events.push({id,time,kind:'gone',old,fields:Object.keys(old)});
       }
       return {current,events};
     }
@@ -154,6 +187,9 @@ window.__ModuleLoader__.load({
     async function copyRequest(value,clipboard) {
       if(!value)return '';
       try {await clipboard.writeText(value);return 'copied';} catch {return 'manual';}
+    }
+    function receiptFor(receipt,preview,sequence) {
+      return receipt?.preview===preview && receipt.token===sequence ? receipt.status : '';
     }
     function memberCounts(tasks) {
       const counts=new Map();
@@ -169,13 +205,13 @@ window.__ModuleLoader__.load({
     }
     const button = (label,onClick,props) => h('button',{type:'button',onClick,...props},label);
     const row = (...items) => h('div',{className:'ao-row'},...items);
-    function Template({t}) {
-      const [kind,setKind]=useState('research');
-      const [goal,setGoal]=useState('');
-      const [result,setResult] = useState('');
+    function Template({t,kind,setKind,goal,setGoal}) {
+      const [receipt,setReceipt] = useState(null);
       const preview=requestText(t,kind,goal);
       const sequence=React.useRef(0);
-      function clear(){sequence.current++;setResult('');}
+      const result=receiptFor(receipt,preview,sequence.current);
+      React.useEffect(()=>()=>{sequence.current++;},[preview]);
+      function clear(){sequence.current++;setReceipt(null);}
       return h('section',null,h('div',{className:'ao-cards'},...['research','ship','editor','audit'].map(k=>
         button(h(React.Fragment,null,h('strong',null,t(k)),h('small',null,t(k+'Plan'))),()=>{clear();setKind(k);},{key:k,'aria-pressed':kind===k}))),
         h('textarea',{rows:4,value:goal,maxLength:4000,'aria-label':t('goal'),placeholder:t('goal'),onChange:e=>{clear();setGoal(e.target.value);}}),
@@ -183,33 +219,90 @@ window.__ModuleLoader__.load({
         row(button(t('copy'),async()=>{
           clear();const token=sequence.current;
           const status=await copyRequest(preview,navigator.clipboard);
-          if(token===sequence.current)setResult(status);
+          if(token===sequence.current)setReceipt({preview,status,token});
         },{disabled:!preview}),h('span',{role:'status'},result && t(result))));
     }
-    function MapView({tasks,t}) {
-      const {nodes,width,height,unresolved}=React.useMemo(()=>graph(tasks),[tasks]);
-      const [selected,select]=useState(null);
+    // Iterative DFS: the current path detects cycles; finished nodes may be shared.
+    function blockers(index,id) {
+      const roots=[],edges=[],active=new Set(),finished=new Set(),stack=[];
+      function enter(task) {
+        active.add(task.id);
+        stack.push({task,ids:[...new Set(task.blockedBy)],cursor:0,blocked:false});
+      }
+      const start=index.get(id);
+      if(start && taskState(start)==='blocked')enter(start);
+      while(stack.length) {
+        const frame=stack[stack.length-1];
+        const to=frame.task.id;
+        if(frame.cursor===frame.ids.length) {
+          if(to!==id && !frame.blocked)roots.push(frame.task);
+          active.delete(to);finished.add(to);stack.pop();continue;
+        }
+        const from=frame.ids[frame.cursor++],parent=index.get(from);
+        if(parent?.status==='completed')continue;
+        frame.blocked=true;
+        const issue=!parent || parent.status==='deleted'?'lost':active.has(from)?'loop':null;
+        edges.push({from,to,issue});
+        if(!issue && !finished.has(from))enter(parent);
+      }
+      return {roots,edges};
+    }
+    function Trace({task,index,t}) {
+      const [open,setOpen]=useState(false);
+      const [picked,pick]=useState(null);
+      const [limit,show]=useState(30);
+      if(taskState(task)!=='blocked')return null;
+      if(!open)return button(t('trace'),()=>setOpen(true));
+      const {roots,edges}=blockers(index,task.id);
+      const detail=roots.find(r=>r.id===picked);
+      const label=r=>`${r.id} · ${r.subject} · ${t(taskState(r))} · ${r.ownerName||r.ownerId||t('noOwner')}`;
+      return h('section',null,
+        row(h('strong',null,t('roots'),' · ',roots.length),button(t('back'),()=>{pick(null);show(30);setOpen(false);})),
+        !roots.length && h('p',null,t('noRoots')),
+        detail && h('article',null,h('strong',null,label(detail)),h('p',null,detail.description)),
+        row(...roots.slice(0,limit).map(r=>button(label(r),()=>pick(r.id),{key:r.id,'aria-pressed':detail===r}))),
+        h('small',null,t('branches')),
+        ...edges.slice(0,limit).map(({from,to,issue})=>h('div',{key:JSON.stringify([from,to])},
+          from,' → ',to,issue && h('strong',null,' · ',t(issue)))),
+        limit<Math.max(roots.length,edges.length) && button(t('more'),()=>show(limit+30)));
+    }
+    function MapView({tasks,index,t,focus}) {
+      const {nodes,width,height}=React.useMemo(()=>graph(tasks),[tasks]);
+      const [selected,select]=useState(focus);
       const [scale,zoom]=useState(1);
       const stage=React.useRef(null),drag=React.useRef(null);
       const active=nodes.get(selected);
       const neighbors=new Set(active ? [...active.parents,...active.children] : []);
+      const tones={completed:'var(--aqua)',in_progress:'var(--accent)',blocked:'var(--dsw-alias-state-warn-primary)',failureState:'var(--dsw-alias-state-error-primary)',ready:'var(--dsw-alias-label-secondary)'};
+      const tone=r=>tones[taskState(r)]||'currentColor';
       function jump(id) {
         const node=nodes.get(id);select(id);
         const el=stage.current;
         el.scrollTo((node.x+101)*scale-el.clientWidth/2,(node.y+44)*scale-el.clientHeight/2);
       }
       function links(key) {
-        return row(h('strong',null,t(key)),...active[key].map(id=>button(id,()=>jump(id),{key:id,title:nodes.get(id).task.subject})),!active[key].length && '—');
+        return row(h('strong',null,t(key)),...active[key].map(id=>{
+          const r=nodes.get(id).task;
+          return button(`${id} · ${r.subject} · ${t(taskState(r))}`,()=>jump(id),{key:id,style:{borderColor:tone(r)}});
+        }),!active[key].length && '—');
       }
       const edges=[];
       for(const a of nodes.values())for(const id of a.children) {
         const b=nodes.get(id),x=a.x+202,y=a.y+44,v=b.y+44;
-        const color=selected===a.task.id||selected===id?'var(--aqua)':'var(--accent)';
-        edges.push(h('path',{key:JSON.stringify([a.task.id,id]),d:`M${x} ${y} C${x+34} ${y} ${b.x-34} ${v} ${b.x} ${v} m-8 -5 l8 5 -8 5`,fill:'none',stroke:color,strokeWidth:2}));
+        const related=selected===a.task.id||selected===id;
+        const waiting=taskState(b.task)==='blocked' && taskState(a.task)!=='completed';
+        const color=waiting && taskState(a.task)!=='failureState'?tones.blocked:tone(a.task);
+        // Keep long and cyclic edges in the gutters between cards.
+        const route=b.x-x===74 ? `C${x+34} ${y} ${b.x-34} ${v} ${b.x} ${v}`
+          : `h16 V${a.y-14} H${b.x-16} V${v} H${b.x}`;
+        edges.push(h('g',{key:JSON.stringify([a.task.id,id]),opacity:related ? 1 : active ? .25 : .85,stroke:color,fill:'none',strokeWidth:related?3:2,strokeLinejoin:'round'},
+          h('path',{d:`M${x} ${y} ${route}`,strokeDasharray:waiting?'6 5':related?'16 6':undefined,className:waiting||related?'ao-flow':undefined}),
+          h('path',{d:`M${b.x-8} ${v-5} l8 5 -8 5`})));
       }
       return h('section',null,row(button('−',()=>zoom(Math.max(.4,scale-.2)),{'aria-label':t('zoomOut')}),`${Math.round(scale*100)}%`,
         button('+',()=>zoom(Math.min(2,scale+.2)),{'aria-label':t('zoomIn')}),button(t('home'),()=>{zoom(1);select(null);stage.current.scrollTo(0,0);}),h('small',null,t('hint'))),
-        unresolved && h('p',{role:'alert'},t('cycle')),
+        h('style',null,`@keyframes ao-dependency-flow{to{stroke-dashoffset:-22}}@media(prefers-reduced-motion:no-preference){.ao-board .ao-flow{animation:ao-dependency-flow 1.4s linear infinite}}`),
+        row(...Object.keys(tones).filter(key=>tasks.some(r=>taskState(r)===key)).map(key=>h('small',{key,style:{color:tones[key]}},key==='blocked'?'┄▶ ':'● ',t(key)))),
         h('div',{className:'ao-stage',ref:stage,tabIndex:0,'aria-label':t('map'),
           onPointerDown:e=>{if(e.button!==0||e.target.closest('button'))return;const el=e.currentTarget;el.setPointerCapture(e.pointerId);drag.current=[e.pointerId,e.clientX+el.scrollLeft,e.clientY+el.scrollTop];},
           onPointerMove:e=>{const d=drag.current;if(d?.[0]===e.pointerId)e.currentTarget.scrollTo(d[1]-e.clientX,d[2]-e.clientY);},
@@ -217,90 +310,270 @@ window.__ModuleLoader__.load({
           h('div',{style:{width:width*scale,height:height*scale,overflow:'hidden'}},
             h('div',{className:'ao-surface',style:{width,height,transform:`scale(${scale})`}},
               h('svg',{className:'ao-edge',width,height,'aria-hidden':true},...edges),
-              ...[...nodes.values()].map(({task:r,x,y})=>button(h(React.Fragment,null,h('small',null,r.id,' · ',t(taskState(r))),h('strong',null,r.subject),h('small',null,r.ownerName||r.ownerId||t('noOwner'))),()=>select(r.id),
-                {className:'ao-node',key:r.id,title:r.subject,style:{left:x,top:y},'aria-pressed':selected===r.id,'data-neighbor':neighbors.has(r.id)}))))),
-        active && h('article',null,h('strong',null,active.task.subject),links('parents'),links('children'),h('p',null,active.task.description)));
+              ...[...nodes.values()].map(({task:r,x,y})=>button(h(React.Fragment,null,h('small',{style:{color:tone(r)}},'● ',t(taskState(r)),' · ',r.id),h('strong',null,r.subject),h('small',null,r.ownerName||r.ownerId||t('noOwner'))),()=>select(selected===r.id?null:r.id),
+                {className:'ao-node',key:r.id,title:r.subject,style:{left:x,top:y,borderInlineStart:`5px solid ${tone(r)}`},'aria-pressed':selected===r.id,'data-neighbor':neighbors.has(r.id)}))))),
+        active && h('article',null,row(h('strong',null,active.task.subject),h('span',{style:{color:tone(active.task)}},t(taskState(active.task))),active.task.ownerName||active.task.ownerId||t('noOwner'),button(t('close'),()=>select(null))),links('parents'),links('children'),h('p',null,active.task.description),
+          h(Trace,{key:active.task.id,task:active.task,index,t})));
     }
-    function Board({team,catalog,t,view}) {
-      const [query,search] = useState('');
-      const [filter,choose] = useState('all');
-      const [owner,assign] = useState(null);
-      const [focus,trace] = useState(null);
-      const reset = () => {search('');choose('all');assign(null);trace(null);};
-      const {members,bad,tasks,index,complete,shown} = summarize(team,catalog,{query,filter,owner,focus});
+    function Board({team,catalog,t,view,filters,setFilters,fullIndex}) {
+      const {query,filter,owner,focus}=filters;
+      const reset = () => setFilters(filtersFor());
+      const {members,bad,tasks,index:local,complete,shown,totals} = summarize(team,catalog,filters);
+      const index=fullIndex||local;
+      const {absent,cycle,hidden}=diagnose(tasks,shown,index);
+      const target=React.useRef(null);
+      React.useEffect(()=>{if(focus)target.current?.scrollIntoView({block:'start'});},[focus,view]);
+      const external=[...absent].filter(id=>index.has(id));
+      for(const id of external)absent.delete(id);
       const counts=memberCounts(tasks);
+      const english=t('title')==='Agent Orbit';
+      const cards=new Map((members||[]).map(member=>[`id:${member.id}`,{member,assigned:[]}]));
+      for(const task of tasks){
+        if(!task.ownerId && !task.ownerName)continue;
+        const key=task.ownerId?`id:${task.ownerId}`:`name:${task.ownerName}`;
+        if(!cards.has(key))cards.set(key,{assigned:[]});
+        cards.get(key).assigned.push(task);
+      }
       return h(React.Fragment,null,
-        !members ? h('p',null,t('missing')) : !members.length ? h('p',null,t('noMembers')) : h(React.Fragment,null,
-          row(h('strong',null,t('members'),' · ',members.length),h('small',null,t('inferred'))),
-          h('div',{className:'ao-cards'},...members.map(m=>{
-            const stats=counts.get(m.id);
-            const label=h(React.Fragment,null,h('strong',null,[m.name,m.label,m.id].find(text)),
-              h('small',null,t(['continuable','external','one-shot'].includes(m.mode)?m.mode:'unknown')),
-              h('span',null,bad||!team?t('unknown'):`${t('in_progress')} ${stats?.active||0} · ${t('completed')} ${stats?.done||0}/${stats?.total||0}`));
-            return button(label,()=>{reset();assign(owner===m.id?null:m.id);},{key:m.id,title:m.id,'aria-pressed':owner===m.id});
+        !members ? h('p',null,t('missing')) : !members.length && h('p',null,t('noMembers')),
+        cards.size>0 && h(React.Fragment,null,
+          row(h('strong',null,english?'Members & task owners':'成员与任务负责人',' · ',cards.size),h('small',null,t('inferred'))),
+          h('div',{className:'ao-cards'},...[...cards].map(([key,{member:m,assigned}])=>{
+            const id=m?.id||assigned[0]?.ownerId;
+            const name=[m?.name,m?.label,assigned[0]?.ownerName,id].find(text);
+            const stats=counts.get(id);
+            const mode=m?t(['continuable','external','one-shot'].includes(m.mode)?m.mode:'unknown'):(english?'Not in direct catalog':'未匹配直属目录');
+            const label=h(React.Fragment,null,h('strong',null,name),h('small',null,mode),
+              h('span',null,bad||!team?t('unknown'):`${t('in_progress')} ${stats?.active??assigned.filter(r=>r.status==='in_progress').length} · ${t('completed')} ${stats?.done??assigned.filter(r=>r.status==='completed').length}/${assigned.length}`));
+            const pressed=id?owner===id:query===name;
+            return h('section',{key,style:{minWidth:0}},
+              button(label,()=>setFilters({...filtersFor(),...(!pressed && (id?{owner:id}:{query:name}))}),{title:id||name,'aria-pressed':pressed,style:{width:'100%'}}),
+              h('div',{style:{maxHeight:160,overflow:'auto'}},...assigned.map(r=>button(h(React.Fragment,null,h('small',null,t(taskState(r))),h('span',null,r.subject||r.id)),
+                ()=>setFilters({...filtersFor(),focus:focus===r.id?null:r.id}),{key:r.id,title:r.id,'aria-pressed':focus===r.id,style:{width:'100%',padding:'6px 9px',marginTop:4,borderRadius:8,gridTemplateColumns:'auto 1fr',alignItems:'baseline'}}))));
           }))),
         bad ? h('p',{role:'alert'},t('failed')) : !team ? h('p',null,t('unavailable')) : h(React.Fragment,null,
           !team.enabled && h('p',null,t('disabled')),
           !tasks.length ? h('p',null,t('empty')) : h(React.Fragment,null,
             row(h('strong',null,t('count')),h('progress',{'aria-label':t('count'),max:tasks.length,value:complete}),`${complete} / ${tasks.length}`),
-            row(h('input',{type:'search',value:query,placeholder:t('search'),'aria-label':t('search'),onChange:e=>search(e.target.value)}),
-              h('select',{'aria-label':t('all'),value:filter,onChange:e=>choose(e.target.value)},
-                ...['all','ready','blocked','waiting','in_progress','completed','unknown'].map(k=>h('option',{key:k,value:k},t(k)))),
-              button(t('reset'),reset)),
+            row(h('strong',null,t('overview')),...['all','unfinished','blocked','ready','in_progress','completed'].map(k=>
+              button(`${t(k)} · ${totals[k]}`,()=>setFilters(filtersFor(k)),{key:k,'aria-pressed':filter===k&&!owner&&!query&&!focus}))),
+            row(h('input',{type:'search',value:query,placeholder:t('search'),'aria-label':t('search'),onChange:e=>setFilters({...filters,query:e.target.value})}),
+              h('select',{'aria-label':t('all'),value:filter,onChange:e=>setFilters({...filters,filter:e.target.value})},
+                ...['all','unfinished','ready','blocked','waiting','in_progress','completed','failureState','unknown'].map(k=>h('option',{key:k,value:k},t(k)))),
+              button(t('reset'),reset),h('small',{'aria-live':'polite'},`${t('matches')} ${shown.length} / ${tasks.length}`)),
+            cycle && h('p',{role:'alert'},t('cycle')),
+            external.length>0 && h('small',null,t('outside'),': ',external.join(', ')),
+            absent.size>0 && h('p',{role:'alert'},t('absent'),': ',[...absent].join(', ')),
+            hidden.size>0 && row(h('small',null,t('hidden'),': ',[...hidden].join(', ')),button(t('reset'),reset)),
+            focus && h('div',{ref:target,className:'ao-row'},h('strong',null,focus,' · ',local.get(focus)?.subject||t('unknown')),button(t('reset'),reset)),
             !shown.length && h('p',null,t('none')),
-            view==='map' && shown.length>0 ? h(MapView,{tasks:shown,t}) : shown.map(r => h('article',{key:r.id},
+            view==='map' && shown.length>0 ? h(MapView,{key:focus||'',focus,tasks:shown,index,t}) : shown.map(r => h('article',{key:r.id},
               row(h('small',null,r.id),h('strong',null,r.subject),h('span',null,t(taskState(r)))),
               h('small',null,t('owner'),': ',r.ownerName || r.ownerId || t('noOwner')),
               r.writeScopeWarnings?.length > 0 && h('p',null,'⚠ ',t('warning')),
-              r.blockedBy.length > 0 && row(t('depends'),...r.blockedBy.map(id => index.has(id)
-                ? button(`${id} · ${index.get(id).subject} → ${r.id}`,()=>{reset();trace(id);},{key:id})
-                : h('small',{key:id},id,' · ',t('unknown')))),
+              taskState(r)==='blocked' && h(Trace,{task:r,index,t}),
+              r.blockedBy.length > 0 && row(t('depends'),...r.blockedBy.map(id => local.has(id)
+                ? button(`${id} · ${index.get(id).subject} → ${r.id}`,()=>setFilters({...filtersFor(),focus:id}),{key:id})
+                : h('small',{key:id},id,' · ',t(index.has(id)?'outside':'unknown')))),
               r.description && h('details',null,h('summary',null,r.subject),h('p',null,r.description)))))));
+    }
+    function changeLabel(t,field,value) {
+      if(field==='state')return t(value);
+      if(field==='dependencies')return value.join(', ')||'—';
+      if(field==='owner')return value||t('noOwner');
+      return value||'—';
+    }
+    function monitorWait(tasks,previous,now,online) {
+      const since=new Map();
+      if(online)for(const task of tasks) {
+        const state=taskState(task);
+        if(state==='blocked'||state==='waiting')since.set(task.id,previous?.get(task.id)??now);
+      }
+      return since;
+    }
+    function monitorIssues(tasks,index,since,now) {
+      const issues=[];
+      // Kahn's residual includes downstream dependents, not only cycle members.
+      const {nodes}=graph([...index.values()].filter(task=>task.status!=='deleted'));
+      for(const task of tasks) {
+        if(task.status==='failed')issues.push({task,kind:'failed'});
+        const start=since.get(task.id);
+        if(now-start>=600000 && ['waiting','blocked'].includes(taskState(task))) {
+          issues.push({task,kind:'long',detail:Math.floor((now-start)/60000)});
+        }
+        const missing=[...new Set(task.blockedBy)].filter(id=>!nodes.has(id));
+        if(missing.length)issues.push({task,kind:'missing',detail:missing.join(', ')});
+        if(nodes.get(task.id)?.left>0)issues.push({task,kind:'cycle'});
+      }
+      return issues;
+    }
+    function monitorLabel({kind,detail},t) {
+      const en=t('title')==='Agent Orbit';
+      if(kind==='failed')return t('failureState');
+      if(kind==='long')return en?`Waiting for ${detail} min`:`已连续等待 ${detail} 分钟`;
+      if(kind==='missing')return `${t('lost')}: ${detail}`;
+      return en?'In or blocked by a dependency cycle':'处于循环依赖中或受其影响';
+    }
+    function monitorReport(tasks,index,t,batch,online,issues) {
+      const en=t('title')==='Agent Orbit';
+      const done=tasks.filter(task=>task.status==='completed');
+      const open=tasks.filter(task=>task.status!=='completed');
+      const none=en?'None':'无';
+      const lines=[`${en?'Team report':'协作报告'} · ${batch}`];
+      if(!online)lines.push(en?'Snapshot only · Live status unavailable':'仅为快照，无法确认实时状态');
+      if(!tasks.length)return lines.concat(t('empty')).join('\n');
+      lines.push(`${t('count')}: ${done.length}/${tasks.length} (${Math.round(100*done.length/tasks.length)}%)`);
+      const label=task=>`${task.id} · ${task.subject} · ${t('owner')}: ${observedFields(task).owner||t('noOwner')}`;
+      lines.push('',en?'Completed work (task titles)':'已完成成果（按任务标题）');
+      if(!done.length)lines.push(none);
+      for(const task of done)lines.push(`- ${label(task)}`);
+      lines.push('',en?'Outstanding work':'遗留事项');
+      if(!open.length)lines.push(none);
+      for(const task of open) {
+        const pending=[...new Set(task.blockedBy)].filter(id=>index.get(id)?.status!=='completed');
+        lines.push(`- ${label(task)} · ${t(taskState(task))}`+(pending.length?` · ${t('depends')}: ${pending.join(', ')}`:''));
+      }
+      lines.push('',en?'Alerts':'异常提醒');
+      if(!issues.length)lines.push(none);
+      for(const issue of issues)lines.push(`- ${issue.task.id} · ${monitorLabel(issue,t)}`);
+      return lines.join('\n');
+    }
+    function Monitor({tasks,index,t,report,batch,online,locate,hidden}) {
+      const en=t('title')==='Agent Orbit';
+      const baseline=React.useRef(null);
+      const [,tick]=useState(0);
+      const [receipt,setReceipt]=useState(null);
+      const sequence=React.useRef(0);
+      const now=Date.now();
+      const since=monitorWait(tasks,baseline.current?.batch===batch?baseline.current.since:null,now,online);
+      React.useEffect(()=>{baseline.current={batch,since};});
+      const timing=since.size>0;
+      React.useEffect(()=>{
+        if(!timing||hidden)return;
+        const timer=setInterval(()=>tick(n=>n+1),15000);
+        return ()=>clearInterval(timer);
+      },[timing,hidden]);
+      const issues=hidden?[]:monitorIssues(tasks,index,since,now);
+      const preview=report&&!hidden?monitorReport(tasks,index,t,batch,online,issues):'';
+      React.useEffect(()=>()=>{sequence.current++;},[preview]);
+      if(hidden)return null;
+      if(report) {
+        const result=receiptFor(receipt,preview,sequence.current);
+        return h('section',null,row(button(en?'Copy report':'复制报告',async()=>{
+          const token=++sequence.current;
+          setReceipt(null);
+          const status=await copyRequest(preview,navigator.clipboard);
+          if(token===sequence.current)setReceipt({preview,status,token});
+        },{disabled:!tasks.length}),h('span',{role:'status'},result==='copied'?(en?'Report copied':'报告已复制'):result&&t(result))),
+          h('p',null,preview));
+      }
+      return h('section',null,
+        row(h('strong',null,en?'Alerts':'异常提醒',' · ',issues.length),batch),
+        h('small',null,!online?(en?'Snapshot only. Waiting timers reset.':'仅显示快照，等待计时已重置。'):
+          en?'Alerts after 10 minutes continuously observed as pending or blocked in this batch.':'本批次连续观察到待处理或等待前置满 10 分钟后提醒。'),
+        !tasks.length?h('p',null,t('empty')):!issues.length&&h('p',null,en?'No alerts in this snapshot.':'当前快照未发现异常。'),
+        issues.map(issue=>{
+          const task=issue.task;
+          return h('article',{key:JSON.stringify([task.id,issue.kind])},
+            row(h('strong',null,monitorLabel(issue,t)),button(en?'Locate task':'定位任务',()=>locate(task.id))),
+            h('p',null,task.id,' · ',task.subject,' · ',observedFields(task).owner||t('noOwner')));
+        }));
+    }
+
+    function partition(order,cuts,selected) {
+      const starts=order.filter((id,i)=>i===0||cuts.has(id));
+      const ids=new Set();
+      let current='';
+      for(const id of order){
+        if(!current||cuts.has(id))current=id;
+        if(!selected||current===selected)ids.add(id);
+      }
+      return {starts,ids};
     }
     function Workspace({team,catalog,state,connection,t,generation}) {
       const [view,switchView]=useState('map');
+      const [filters,setFilters]=useState(filtersFor);
+      const [kind,setKind]=useState('research');
+      const [goal,setGoal]=useState('');
       const [log,update]=useState([]);
+      const [reading,stamp]=useState(null);
       const baseline=React.useRef(null);
-      const bad=state || !team || summarize(team,catalog).bad;
+      const [cuts,setCuts]=useState(()=>new Set());
+      const [selected,choose]=useState('');
+      const source=React.useMemo(()=>summarize(team,catalog),[team,catalog]);
+      const bad=state || !team || source.bad;
+      // Keep tombstones so removing a boundary task never merges two rounds.
+      const previousOrder=React.useRef([]);
+      const order=React.useMemo(()=>bad?[]:[...new Set([...previousOrder.current,...team.tasks.map(r=>r.id)])],[team,bad]);
+      React.useEffect(()=>{if(!bad)previousOrder.current=order;},[order,bad]);
+      const {starts,ids}=React.useMemo(()=>partition(order,cuts,selected),[order,cuts,selected]);
+      const scoped=React.useMemo(()=>source.tasks.filter(r=>ids.has(r.id)),[source,ids]);
+      const batch=selected?`${t('batch')} ${starts.indexOf(selected)+1} · ${selected}`:t('allRuns');
+      function changeBatch(id){choose(id);setFilters(filtersFor());}
+      const controls=!bad && order.length>0 && row(h('strong',null,t('batch')),
+        h('select',{'aria-label':t('batch'),value:selected,onChange:e=>changeBatch(e.target.value)},h('option',{value:''},t('allRuns')),
+          ...starts.map((id,i)=>h('option',{key:id,value:id},`${i+1} · ${id} · ${source.index.get(id)?.subject||'—'}`))),
+        h('select',{'aria-label':t('split'),value:'',onChange:e=>{const id=e.target.value;if(id){setCuts(new Set(cuts).add(id));changeBatch(id);}}},
+          h('option',{value:''},t('split')),...source.tasks.filter(r=>r.id!==order[0]&&!cuts.has(r.id)).map(r=>h('option',{key:r.id,value:r.id},`${r.id} · ${r.subject}`))),
+        cuts.has(selected)&&button(t('merge'),()=>{const next=new Set(cuts);next.delete(selected);setCuts(next);changeBatch('');}),h('small',null,t('temporary')));
       React.useEffect(()=>{
         if(bad){baseline.current=null;update([]);return;}
         const previous=baseline.current?.generation===generation ? baseline.current.current : null;
-        const {current,events}=observe(previous,team.tasks.filter(r=>r.status!=='deleted'),Date.now());
+        const time=Date.now();
+        stamp({time,generation});
+        const {current,events}=observe(previous,team.tasks.filter(r=>r.status!=='deleted'),time);
         baseline.current={current,generation};
         if(!previous)update([]);
         else if(events.length)update(old=>events.concat(old).slice(0,80));
       },[team,bad,generation]);
+      const entries=log.filter(e=>ids.has(e.id));
       const history=h('section',null,h('small',null,t('scope')),
-        bad ? h('p',null,t(team?'failed':'unavailable')) : !log.length ? h('p',null,t('baseline')) : log.map(({id,time,kind,old,value},i)=>
-          h('article',{key:i},row(h('time',null,new Date(time).toLocaleTimeString()),h('strong',null,t(kind)),id,(value||old).subject),
-            h('small',null,old && `${t(old.state)} · ${old.owner||t('noOwner')}`,old && value && ' → ',value && `${t(value.state)} · ${value.owner||t('noOwner')}`))));
+        bad ? h('p',null,t(team?'failed':'unavailable')) : !entries.length || baseline.current?.generation!==generation ? h('p',null,t('baseline')) : entries.map(({id,time,kind,old,value,fields},i)=>
+          h('article',{key:i},row(h('time',null,new Date(time).toLocaleString()),h('strong',null,t(kind)),id,(value||old).subject),
+            ...fields.map(field=>h('div',{key:field},h('small',null,t(field),': '),
+              old && changeLabel(t,field,old[field]),old && value && ' → ',value && changeLabel(t,field,value[field]))))));
       return h(React.Fragment,null,
-        h('nav',null,...['map','list','timeline','templates'].map(k=>button(t(k),()=>switchView(k),{key:k,'aria-pressed':view===k}))),
-        state && row(h('span',{role:'status'},t(state)),state==='offline' && button(t('retry'),()=>connection.reconnect())),
-        view==='templates'?h(Template,{t}):state?null:view==='timeline'?history:h(Board,{team,catalog,t,view}));
+        row(h('strong',null,t('source')),!state && h('small',null,t(connection?'live':'snapshot')),
+          !bad && reading?.generation===generation && h('small',null,t('seen'),': ',new Date(reading.time).toLocaleTimeString())),
+        h('nav',null,...['map','list','monitor','report','timeline','templates'].map(k=>button(t(k),()=>switchView(k),{key:k,'aria-pressed':view===k}))),
+        view!=='templates' && controls,
+        state && row(h('span',{role:'status'},t(state)),state==='offline' && connection?.reconnect && button(t('retry'),()=>connection.reconnect())),
+        !bad && reading?.generation===generation && h(Monitor,{tasks:scoped,index:source.index,t,report:view==='report',hidden:!['monitor','report'].includes(view),batch,online:!!connection,locate:id=>{setFilters({...filtersFor(),focus:id});switchView('list');}}),
+        view==='templates'?h(Template,{t,kind,setKind,goal,setGoal}):state?null:view==='timeline'?history:
+          ['monitor','report'].includes(view)?bad&&h('p',null,t(team?'failed':'unavailable')):
+          h(Board,{team:bad?team:{...team,tasks:scoped},fullIndex:source.index,catalog,t,view,filters,setFilters}));
     }
-    function Panel({useSession,useProjection,sessionId,connection,t}) {
+    const snapshotOnly={subscribe:()=>()=>{},getSnapshot:()=>true};
+    function LiveWorkspace({useSession,useProjection,sessionId,connection,t}) {
       const team = useProjection('agentTeam');
       const catalog = useProjection('subagentCatalog');
-      const generation = useSyncExternalStore(listener => connection.generation.subscribe(listener), () => connection.generation.getSnapshot());
-      const [expanded,toggle] = useState(false);
+      const store=connection?.generation || snapshotOnly;
+      const generation = useSyncExternalStore(listener => store.subscribe(listener), () => store.getSnapshot());
       const state = useSession(s => lifecycle(s,sessionId,generation));
+      return h(Workspace,{team,catalog,state,connection:store===snapshotOnly?null:connection,t,generation});
+    }
+    function Panel({useDocumentPortal,t,services,...props}) {
+      const [expanded,toggle] = useState(false);
+      const Portal=useDocumentPortal();
       const dialog=React.useRef(null);
       const brand='Agent Orbit'+(t('title')==='Agent Orbit'?'':` · ${t('title')}`);
-      return h('div',{className:'ao-board'},h('style',null,css),
-        button(`◎ ${brand} ↗`,()=>{dialog.current.showModal();toggle(true);},{title:t('launch'),'aria-haspopup':'dialog'}),
+      return h(React.Fragment,null,h('style',null,css),
+        h('span',{className:'ao-board',style:{width:'auto',whiteSpace:'nowrap'}},
+        button('◎ Agent Orbit',()=>{dialog.current.showModal();toggle(true);},{title:brand+' · '+t('launch'),'aria-haspopup':'dialog',style:{padding:'3px 8px'}})),
+        h(Portal,null,h('div',{className:'ao-board'},
         h('dialog',{ref:dialog,'aria-label':brand,onClose:()=>toggle(false),onKeyDown:e=>e.stopPropagation()},
           h('div',{className:'ao-main'},h('header',null,h('strong',null,brand),button(t('close')+' ×',()=>dialog.current.close())),
-            expanded && h(Workspace,{team,catalog,state,connection,t,generation}))));
+            expanded && h(LiveWorkspace,{...props,connection:services.get('connection'),t}))))));
     }
     return {
-      inject:['slots','locale','connection'],
+      inject:['slots','locale'],
       apply(ctx) {
-        ctx.locale.register('agentOrbit',copy);
-        const t = ctx.locale.bind('agentOrbit');
-        const name = 'conversation.composer.dock';
-        ctx.slots.inject(name,()=>ctx.slots.register({name,id:'dsh-agent-orbit',order:35},
-          props=>h(Panel,{...props,t,connection:ctx.connection,key:props.sessionId})));
+        const namespace='agentOrbitSession';
+        ctx.effect(()=>ctx.locale.register(namespace,copy));
+        const t = ctx.locale.bind(namespace);
+        const name = 'conversation.session.header.actions';
+        ctx.slots.inject(name,()=>ctx.slots.register({name,id:'dsh-agent-orbit',order:-5},
+          props=>h(Panel,{...props,t,services:ctx,key:props.sessionId})));
       }
     };
   }
